@@ -33,29 +33,31 @@ program
     ;
 
 importDeclaration
-    : 'import'
-      ID ('.' ID) * ';'
+    : (IMPORT
+      name=ID ('.' values+=ID) * ';')
     ;
 
 classDeclaration
-    : 'class' ID ('extends' ID) ? '{' (varDeclaration) * (methodDeclaration) * '}'
+    : CLASS name=ID ('extends' extendsName=ID)? '{' (varDeclaration) * (methodDeclaration) * '}'
     ;
 
 varDeclaration
-    : type ID ';'
+    : (PUBLIC)?(PRIVATE)? type value=ID ';'
     ;
 
 methodDeclaration
-    : ('public')? type ID '(' ( type ID ( ',' type ID )* )? ')' '{' (varDeclaration) * (statement) * 'return' expression ';' '}'
-    | ('public')? 'static' 'void' 'main' '(' 'String' '[' ']' ID ')' '{' (varDeclaration)* (statement) * '}'
+    : (PUBLIC)? type methodName=ID '(' ( type ID ( ',' type ID )* )? ')' '{' (varDeclaration) * (statement) * 'return' expression ';' '}'
+    | (PUBLIC)? STATIC VOID methodName=MAIN '(' STRING '[' ']' args=ID ')' '{' (varDeclaration)* (statement) * '}'
     ;
 
 type locals [boolean isArray = false]
-    : INT '[]'
-    | INT '...'
-    | BOOL
-    | INT
-    | ID
+    : name=INT '[]' {$isArray=true;}
+    | name=INT '...'
+    | name=BOOL
+    | name=INT
+    | name=ID
+    | name=STRING
+    | name=VOID
     ;
 
 statement
@@ -63,13 +65,12 @@ statement
     | IF '(' expression ')' statement ELSE statement
     | WHILE '(' expression ')' statement
     | expression ';'
-    | ID '=' expression ';'
-    | ID '[' expression ']' '=' expression ';'
+    | var=ID '=' expression ';'
+    | var=ID '[' expression ']' '=' expression ';'
     ;
 
 expression
-    : expression ('&&' | '<' | '+' | '-' | '*' | '/' ) expression
-    | expression '[' expression ']'
+    : expression '[' expression ']'
     | expression '.' op='length'
     | expression '.' name=ID '(' ( expression (',' expression)*) ? ')'  // MethodCall
     | 'new' INT '[' expression ']'                                      // NewArray
@@ -87,48 +88,3 @@ expression
     | value=ID
     | value=THIS
     ;
-
-/*
-program
-    : classDecl EOF
-    ;
-
-
-classDecl
-    : CLASS name=ID
-        '{'
-        methodDecl*
-        '}'
-    ;
-
-varDecl
-    : type name=ID ';'
-    ;
-
-type
-    : name= INT ;
-
-methodDecl locals[boolean isPublic=false]
-    : (PUBLIC {$isPublic=true;})?
-        type name=ID
-        '(' param ')'
-        '{' varDecl* stmt* '}'
-    ;
-
-param
-    : type name=ID
-    ;
-
-stmt
-    : expr '=' expr ';' #AssignStmt //
-    | RETURN expr ';' #ReturnStmt
-    ;
-
-expr
-    : expr op= '*' expr #BinaryExpr //
-    | expr op= '+' expr #BinaryExpr //
-    | value=INTEGER #IntegerLiteral //
-    | name=ID #VarRefExpr //
-    ;
-
-*/
