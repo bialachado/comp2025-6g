@@ -42,13 +42,13 @@ classDecl
     ;
 
 varDecl
-    : (PUBLIC)? (PRIVATE)? type value=ID ('=' expr)? ';'
+    : type ID ('[' ']')* ('=' expr)? ';'
     ;
 
 methodDecl
-    : (PUBLIC)? (STATIC)? type methodName=ID '(' (type ID (',' type ID)* | type '...' ID)? ')' '{' (varDecl)* (stmt)* (RETURN expr ';')? '}'
-    ;
-
+   : PUBLIC? STATIC VOID MAIN '(' 'String' '[' ']' ID? ')' '{' (varDecl)* (stmt)* '}'
+   | (PUBLIC)? (STATIC)? type methodName=ID '(' (type ID (',' type ID)* | type '...' ID)? ')' '{' (varDecl)* (stmt)* (RETURN expr ';')? '}'
+   ;
 
 type
     : name=BOOL
@@ -69,17 +69,20 @@ stmt
     ;
 
 expr
-    : expr '[' expr ']'                                                     // array indexing
-    | expr '.' op='length'                                                  // .length access
-    | expr '.' name=ID '(' (expr (',' expr)*)? ')'                          // method call
-    | NEW type '[' expr ']'                                                 // new array
-    | NEW name=ID '(' ')'                                                   // new object
-    | expr op=('*' | '/' | '+' | '-' | '<' | '>' | '==' | '&&' | '%') expr  // binary ops
-    | op='!' expr                                                           // unary op
-    | '(' expr ')'                                                          // parens
+    : expr '[' expr ']'                                                    // array indexing
+    | expr '.' op='length'                                                 // .length access
+    | expr '.' name=ID '(' (expr (',' expr)*)? ')'                         // method call
+    | NEW type '[' expr ']'                                                // new array
+    | NEW name=ID '(' ')'                                                  // new object
+    | expr op=('*' | '/' | '+' | '-' | '<' | '>' | '==' | '&&' | '%') expr // binary ops
+    | op='!' expr                                                          // unary op
+    | '(' expr ')'                                                         // parens
+    | '[' expr (',' expr)* ']'                                             // array literal
     | value=INTEGER
     | value=TRUE
     | value=FALSE
     | value=ID
     | value=THIS
     ;
+
+
