@@ -25,59 +25,58 @@ FALSE : 'false';
 THIS : 'this';
 
 INTEGER : [0-9]+ ;
-ID : [a-zA-Z]+ ;
+ID : [a-zA-Z][a-zA-Z0-9]* ;
 
 WS : [ \t\n\r\f]+ -> skip ;
 
 program
-    : (importDeclaration)* classDeclaration EOF
+    : (importDecl)* classDecl EOF
     ;
 
-importDeclaration
+importDecl
     : IMPORT name=ID ('.' values+=ID)* ';'
     ;
 
-classDeclaration
-    : CLASS name=ID ('extends' extendsName=ID)? '{' (varDeclaration)* (methodDeclaration)* '}'
+classDecl
+    : CLASS name=ID ('extends' extendsName=ID)? '{' (varDecl)* (methodDecl)* '}'
     ;
 
-varDeclaration
-    : (PUBLIC)? (PRIVATE)? type value=ID ('=' expression)? ';'
+varDecl
+    : (PUBLIC)? (PRIVATE)? type value=ID ('=' expr)? ';'
     ;
 
-methodDeclaration
-    : (PUBLIC)? type methodName=ID '(' (type ID (',' type ID)*)? ')' '{' (varDeclaration)* (statement)* (RETURN expression ';')? '}'
-    | (PUBLIC)? STATIC VOID methodName=MAIN '(' STRING '[' ']' args=ID ')' '{' (varDeclaration)* (statement)* '}'
+methodDecl
+    : (PUBLIC)? (STATIC)? type methodName=ID '(' (type ID (',' type ID)* | type '...' ID)? ')' '{' (varDecl)* (stmt)* (RETURN expr ';')? '}'
     ;
+
 
 type
     : name=BOOL
     | name=INT ('[' ']')?
-    | name=INT
     | name=ID
     | name=STRING
     | name=VOID
     ;
 
-statement
-    : '{' (statement)* '}'
-    | varDeclaration
-    | var=ID '=' expression ';'
-    | var=ID '[' expression ']' '=' expression ';'
-    | IF '(' expression ')' statement (ELSE statement)?
-    | WHILE '(' expression ')' statement
-    | expression ';'
+stmt
+    : '{' (stmt)* '}'
+    | varDecl
+    | var=ID '=' expr ';'
+    | var=ID '[' expr ']' '=' expr ';'
+    | IF '(' expr ')' stmt (ELSE stmt)?
+    | WHILE '(' expr ')' stmt
+    | expr ';'
     ;
 
-expression
-    : expression '[' expression ']'  // array indexing
-    | expression '.' op='length'     // .length access
-    | expression '.' name=ID '(' (expression (',' expression)*)? ')'  // method call
-    | NEW INT '[' expression ']'    // new array
-    | NEW name=ID '(' ')'           // new object
-    | expression op=('*' | '/' | '+' | '-' | '<' | '>' | '==' | '&&' | '%') expression  // binary ops
-    | op='!' expression               // unary op
-    | '(' expression ')'              // parens
+expr
+    : expr '[' expr ']'                                                     // array indexing
+    | expr '.' op='length'                                                  // .length access
+    | expr '.' name=ID '(' (expr (',' expr)*)? ')'                          // method call
+    | NEW type '[' expr ']'                                                 // new array
+    | NEW name=ID '(' ')'                                                   // new object
+    | expr op=('*' | '/' | '+' | '-' | '<' | '>' | '==' | '&&' | '%') expr  // binary ops
+    | op='!' expr                                                           // unary op
+    | '(' expr ')'                                                          // parens
     | value=INTEGER
     | value=TRUE
     | value=FALSE
