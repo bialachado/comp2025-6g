@@ -7,6 +7,7 @@ grammar Javamm;
 CLASS : 'class' ;
 INT : 'int' ;
 PUBLIC : 'public' ;
+PRIVATE : 'private' ;
 BOOL : 'boolean' ;
 RETURN : 'return' ;
 IMPORT : 'import';
@@ -23,7 +24,7 @@ TRUE : 'true';
 FALSE : 'false';
 THIS : 'this';
 
-INTEGER : [0-9] ;
+INTEGER : [0-9]+ ;
 ID : [a-zA-Z]+ ;
 
 WS : [ \t\n\r\f]+ -> skip ;
@@ -33,27 +34,25 @@ program
     ;
 
 importDeclaration
-    : (IMPORT
-      name=ID ('.' values+=ID) * ';')
+    : IMPORT name=ID ('.' values+=ID)* ';'
     ;
 
 classDeclaration
-    : CLASS name=ID ('extends' extendsName=ID)? '{' (varDeclaration) * (methodDeclaration) * '}'
+    : CLASS name=ID ('extends' extendsName=ID)? '{' (varDeclaration)* (methodDeclaration)* '}'
     ;
 
 varDeclaration
-    : (PUBLIC)?(PRIVATE)? type value=ID ';'
+    : (PUBLIC)? (PRIVATE)? type value=ID ('=' expression)? ';'
     ;
 
 methodDeclaration
-    : (PUBLIC)? type methodName=ID '(' ( type ID ( ',' type ID )* )? ')' '{' (varDeclaration) * (statement) * 'return' expression ';' '}'
-    | (PUBLIC)? STATIC VOID methodName=MAIN '(' STRING '[' ']' args=ID ')' '{' (varDeclaration)* (statement) * '}'
+    : (PUBLIC)? type methodName=ID '(' (type ID (',' type ID)*)? ')' '{' (varDeclaration)* (statement)* (RETURN expression ';')? '}'
+    | (PUBLIC)? STATIC VOID methodName=MAIN '(' STRING '[' ']' args=ID ')' '{' (varDeclaration)* (statement)* '}'
     ;
 
-type locals [boolean isArray = false]
-    : name=INT '[]' {$isArray=true;}
-    | name=INT '...'
-    | name=BOOL
+type
+    : name=BOOL
+    | name=INT ('[' ']')?
     | name=INT
     | name=ID
     | name=STRING
@@ -61,28 +60,25 @@ type locals [boolean isArray = false]
     ;
 
 statement
-    : '{' ( statement )* '}'
-    | IF '(' expression ')' statement ELSE statement
-    | WHILE '(' expression ')' statement
-    | expression ';'
+    : '{' (statement)* '}'
+    | varDeclaration
     | var=ID '=' expression ';'
     | var=ID '[' expression ']' '=' expression ';'
+    | IF '(' expression ')' statement (ELSE statement)?
+    | WHILE '(' expression ')' statement
+    | expression ';'
     ;
 
 expression
-    : expression '[' expression ']'
-    | expression '.' op='length'
-    | expression '.' name=ID '(' ( expression (',' expression)*) ? ')'  // MethodCall
-    | 'new' INT '[' expression ']'                                      // NewArray
-    | 'new' name=ID '(' ')'                                             // NewObject
-    | expression op=( '*' | '/' ) expression                            // BinaryOp
-    | expression op=( '+' | '-' ) expression                            // BinaryOp
-    | expression op='<' expression                                      // BinaryOp
-    | expression op='&&' expression                                     // BinaryOp
-    | op='!' expression                                                 // UnaryOp
-    | '(' expression ')'
-    | '[' ( expression ( ',' expression )* )? ']'
-    | value=INT
+    : expression '[' expression ']'  // array indexing
+    | expression '.' op='length'     // .length access
+    | expression '.' name=ID '(' (expression (',' expression)*)? ')'  // method call
+    | NEW INT '[' expression ']'    // new array
+    | NEW name=ID '(' ')'           // new object
+    | expression op=('*' | '/' | '+' | '-' | '<' | '>' | '==' | '&&' | '%') expression  // binary ops
+    | op='!' expression               // unary op
+    | '(' expression ')'              // parens
+    | value=INTEGER
     | value=TRUE
     | value=FALSE
     | value=ID
