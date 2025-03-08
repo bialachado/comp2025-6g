@@ -47,7 +47,8 @@ varDecl
 
 methodDecl
    : PUBLIC? STATIC VOID MAIN '(' 'String' '[' ']' ID? ')' '{' (varDecl)* (stmt)* '}'
-   | (PUBLIC)? (STATIC)? type methodName=ID '(' (type ID (',' type ID)* | type '...' ID)? ')' '{' (varDecl)* (stmt)* (RETURN expr ';')? '}'
+   | (PUBLIC)? (STATIC)? type methodName=ID '(' (type ID (',' type ID)*
+   | type '...' ID)? ')' '{' (varDecl)* (stmt)* (RETURN expr ';')? '}'
    ;
 
 type
