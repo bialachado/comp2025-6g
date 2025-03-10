@@ -148,29 +148,37 @@ public class JmmSymbolTableBuilder {
         Map<String, Type> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
-            String name = method.get("name");
-
-            // Print para debugging
-            System.out.println("Método: " + name + ", Filhos: " + method.getChildren());
-
-            if (method.getChildren().isEmpty()) {
-                throw new RuntimeException("O método " + name + " não tem filhos, esperado nó de tipo de retorno.");
+            // Garantir que o método tem um nome
+            if (!method.hasAttribute("name")) {
+                throw new RuntimeException("Erro: O nó MethodDecl não contém o atributo 'name'. AST: " + method);
             }
 
-            JmmNode returnTypeNode = method.getChild(0);
+            String methodName = method.get("name");
 
-            // Print para ver qual nó estamos a passar para getType()
-            System.out.println("Nó de tipo de retorno para o método " + name + ": " + returnTypeNode.getKind());
+            // Procurar o primeiro nó "Type" dentro do método
+            JmmNode returnTypeNode = null;
+            for (JmmNode child : method.getChildren()) {
+                if (child.getKind().equals("Type")) { // Confirmamos que é um nó "Type"
+                    returnTypeNode = child;
+                    break;
+                }
+            }
 
+            if (returnTypeNode == null) {
+                throw new RuntimeException("Erro: O método '" + methodName + "' não possui um nó de tipo de retorno válido.");
+            }
+
+            // Obter o tipo corretamente
             Type returnType = getType(returnTypeNode);
-            map.put(name, returnType);
+            map.put(methodName, returnType);
         }
 
         return map;
     }
 
+
     /**
-     * Extrai os parâmetros para cada método
+     * Extrai os parâmetros para cada metodo
      */
     private Map<String, List<Symbol>> buildParams(JmmNode classDecl) {
         Map<String, List<Symbol>> map = new HashMap<>();
@@ -179,21 +187,38 @@ public class JmmSymbolTableBuilder {
             if (!method.hasAttribute("name")) {
                 throw new RuntimeException("O nó MethodDecl não tem o atributo 'name': " + method);
             }
-            String name = method.get("name");
+            String methodName = method.get("name");
 
             List<Symbol> parameters = new ArrayList<>();
-            for (var paramNode : method.getChildren(Kind.PARAM)) {
-                parameters.add(new Symbol(getType(paramNode), paramNode.get("name")));
+            List<JmmNode> children = method.getChildren();
+
+            // O primeiro nó filho é o tipo de retorno, então os parâmetros começam a partir do índice 1
+            for (int i = 1; i < children.size(); i++) {
+                JmmNode typeNode = children.get(i);
+
+                // Se encontrarmos um nó que não é Type, significa que os parâmetros acabaram
+                if (!typeNode.getKind().equals("Type")) {
+                    break;
+                }
+
+                Type paramType = getType(typeNode);
+                String paramName = "param" + i; // Gera um nome temporário para o parâmetro
+                parameters.add(new Symbol(paramType, paramName));
             }
 
-            map.put(name, parameters);
+            // Debugging para ver os parâmetros extraídos
+            System.out.println("Método: " + methodName + " | Parâmetros: " + parameters);
+
+            map.put(methodName, parameters);
         }
 
         return map;
     }
 
+
+
     /**
-     * Extrai as variáveis locais para cada método
+     * Extrai as variáveis locais para cada metodo
      */
     private Map<String, List<Symbol>> buildLocals(JmmNode classDecl) {
         Map<String, List<Symbol>> map = new HashMap<>();
@@ -218,12 +243,23 @@ public class JmmSymbolTableBuilder {
      * Extrai informações de tipo de um nó
      */
     private Type getType(JmmNode node) {
+        // Primeiro verificar se o nó tem o atributo "type"
         if (!node.hasAttribute("type")) {
-            throw new RuntimeException("O nó " + node.getKind() + " não contém o atributo 'type'");
+            // Se não tiver "type", verificar se tem "name"
+            if (node.hasAttribute("name")) {
+                String typeName = node.get("name");
+                boolean isArray = node.hasAttribute("isArray") && node.get("isArray").equals("true");
+                return new Type(typeName, isArray);
+            }
+
+            // Se o nó não tiver "type" nem "name", lançar erro
+            throw new RuntimeException("Erro: O nó " + node.getKind() + " não contém 'type' nem 'name'.");
         }
 
+        // Se o nó tiver "type", usá-lo diretamente
         String typeName = node.get("type");
         boolean isArray = node.hasAttribute("isArray") && node.get("isArray").equals("true");
         return new Type(typeName, isArray);
     }
+
 }
