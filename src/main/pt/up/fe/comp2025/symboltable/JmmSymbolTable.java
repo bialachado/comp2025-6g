@@ -2,38 +2,30 @@ package pt.up.fe.comp2025.symboltable;
 
 import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.Type;
-import pt.up.fe.comp2025.ast.TypeUtils;
-import pt.up.fe.specs.util.SpecsCheck;
-import pt.up.fe.specs.util.exceptions.NotImplementedException;
 
-import java.util.*;
-import java.util.stream.Collectors;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class JmmSymbolTable extends AJmmSymbolTable {
 
     private final String className;
-    private final List<String> methods;
-    private final Map<String, Type> returnTypes;
-    private final Map<String, List<Symbol>> params;
-    private final Map<String, List<Symbol>> locals;
+    private String superName = null;
+    private final List<Symbol> fields = new ArrayList<>();
+    private final List<String> methods = new ArrayList<>();
+    private final Map<String, Type> returnTypes = new HashMap<>();
+    private final Map<String, List<Symbol>> params = new HashMap<>();
+    private final Map<String, List<Symbol>> locals = new HashMap<>();
+    private final List<String> imports = new ArrayList<>();
 
-
-    public JmmSymbolTable(String className,
-                          List<String> methods,
-                          Map<String, Type> returnTypes,
-                          Map<String, List<Symbol>> params,
-                          Map<String, List<Symbol>> locals) {
-
+    public JmmSymbolTable(String className) {
         this.className = className;
-        this.methods = methods;
-        this.returnTypes = returnTypes;
-        this.params = params;
-        this.locals = locals;
     }
 
     @Override
     public List<String> getImports() {
-        throw new NotImplementedException();
+        return new ArrayList<>(imports);
     }
 
     @Override
@@ -43,41 +35,85 @@ public class JmmSymbolTable extends AJmmSymbolTable {
 
     @Override
     public String getSuper() {
-        throw new NotImplementedException();
+        return superName;
     }
 
     @Override
     public List<Symbol> getFields() {
-        throw new NotImplementedException();
+        return fields;
     }
-
 
     @Override
     public List<String> getMethods() {
         return methods;
     }
 
-
     @Override
     public Type getReturnType(String methodSignature) {
-        // TODO: Simple implementation that needs to be expanded
-        return TypeUtils.newIntType();
+        return returnTypes.get(methodSignature);
     }
 
     @Override
     public List<Symbol> getParameters(String methodSignature) {
-        return params.get(methodSignature);
+        return params.getOrDefault(methodSignature, new ArrayList<>());
     }
 
     @Override
     public List<Symbol> getLocalVariables(String methodSignature) {
-        return locals.get(methodSignature);
+        return locals.getOrDefault(methodSignature, new ArrayList<>());
+    }
+
+    // --- Preencher a Tabela de Símbolos ---
+
+    /**
+     * Adiciona uma declaração de importação
+     */
+    public void addImport(String importName) {
+        if (!imports.contains(importName)) {
+            imports.add(importName);
+        }
+    }
+
+    /**
+     * Define o nome da superclasse
+     */
+    public void setSuperClass(String superName) {
+        this.superName = superName;
+    }
+
+    /**
+     * Adiciona um novo campo à classe
+     */
+    public void addField(Symbol field) {
+        fields.add(field);
+    }
+
+    /**
+     * Adiciona um método à tabela de símbolos
+     */
+    public void addMethod(String methodName, Type returnType) {
+        if (!methods.contains(methodName)) {
+            methods.add(methodName);
+        }
+        returnTypes.put(methodName, returnType);
+    }
+
+    /**
+     * Adiciona um parâmetro a um método
+     */
+    public void addParameter(String methodName, Symbol parameter) {
+        params.computeIfAbsent(methodName, k -> new ArrayList<>()).add(parameter);
+    }
+
+    /**
+     * Adiciona uma variável local a um método
+     */
+    public void addLocalVariable(String methodName, Symbol localVar) {
+        locals.computeIfAbsent(methodName, k -> new ArrayList<>()).add(localVar);
     }
 
     @Override
     public String toString() {
         return print();
     }
-
-
 }

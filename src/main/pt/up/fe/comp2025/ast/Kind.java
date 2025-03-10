@@ -6,28 +6,29 @@ import pt.up.fe.specs.util.SpecsStrings;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 
 /**
  * Enum that mirrors the nodes that are supported by the AST.
- *
+ * <p>
  * This enum allows to handle nodes in a safer and more flexible way that using strings with the names of the nodes.
  */
 public enum Kind {
-    PROGRAM,
-    CLASS_DECL,
-    VAR_DECL,
-    TYPE,
-    METHOD_DECL,
-    PARAM,
-    STMT,
-    ASSIGN_STMT,
-    RETURN_STMT,
-    EXPR,
-    BINARY_EXPR,
-    INTEGER_LITERAL,
-    VAR_REF_EXPR;
-
+    PROGRAM,         // Root node of the AST
+    IMPORT_DECL,     // Represents an import statement
+    CLASS_DECL,      // Represents a class declaration
+    SUPER_CLASS,     // Represents the superclass of a class
+    VAR_DECL,        // Represents a variable declaration (fields and locals)
+    TYPE,            // Represents a type (e.g., int, boolean, MyClass)
+    METHOD_DECL,     // Represents a method declaration
+    PARAM,           // Represents a parameter inside a method
+    STMT,            // Generic statement
+    ASSIGN_STMT,     // Assignment statement (e.g., x = 5)
+    RETURN_STMT,     // Return statement (e.g., return x;)
+    EXPR,            // Expression (generic)
+    BINARY_EXPR,     // Binary expressions (e.g., a + b, a < b)
+    INTEGER_LITERAL, // Integer literal (e.g., 42)
+    EXTENDS_DECL,
+    VAR_REF_EXPR;    // Variable reference expression (e.g., x)
 
     private final String name;
 
@@ -53,7 +54,7 @@ public enum Kind {
         var nodeNames = new ArrayList<String>();
         nodeNames.add(firstKind.getNodeName());
 
-        for(Kind kind : otherKinds) {
+        for (Kind kind : otherKinds) {
             nodeNames.add(kind.getNodeName());
         }
 
