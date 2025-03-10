@@ -225,5 +225,5 @@ public class JmmSymbolTableBuilder {
         String typeName = node.get("type");
         boolean isArray = node.hasAttribute("isArray") && node.get("isArray").equals("true");
         return new Type(typeName, isArray);
-    }
+    
 }
