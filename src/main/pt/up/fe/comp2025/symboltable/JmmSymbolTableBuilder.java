@@ -34,20 +34,41 @@ public class JmmSymbolTableBuilder {
                 null);
     }
 
+    /*TODO:
+        * FALTA IMPLEMENTAR
+        * IMPORTS-> INFORMAÇÕES SOBRE AS CLASSES IMPORTADAS
+        * CAMPOS DA CLASSE -> FIELDS DA CLASS
+        * HERITAGE -> INFORMAÇÕES SOBRE A SUPERCLASS DE UMA CLASS
+        *
+    */
     public JmmSymbolTable build(JmmNode root) {
-
-        reports = new ArrayList<>();
+//constroi a symbol table
+        reports = new ArrayList<>(); //armazena erros semanticos
 
         // TODO: After your grammar supports more things inside the program (e.g., imports) you will have to change this
-        var classDecl = root.getChild(0);
-        SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
-        String className = classDecl.get("name");
-        var methods = buildMethods(classDecl);
-        var returnTypes = buildReturnTypes(classDecl);
-        var params = buildParams(classDecl);
-        var locals = buildLocals(classDecl);
 
-        return new JmmSymbolTable(className, methods, returnTypes, params, locals);
+       //vamos explorar a Abstract Syntax Tree  AST
+        var classDecl = root.getChild(0);  // começamos pela raiz
+        SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
+        //se houver uma declaração de class no nó inicial top se não lança exceção
+        String className = classDecl.get("name"); //nome da classe
+
+        //se houver se superclasse tira o nome
+        String superClass= classDecl.get("superClass", null);
+
+        //guaardar todos os imports
+
+        List<String> imports = new ArrayList<>();
+
+
+
+
+        var methods = buildMethods(classDecl); //tira o nome dos métodos da class(tipo math tem sin cos tan
+        var returnTypes = buildReturnTypes(classDecl); // associa cada metodo ao tipo de retorno
+        var params = buildParams(classDecl); //lista parametros
+        var locals = buildLocals(classDecl);  // associa cada método á lista de variáveis locais
+
+        return new JmmSymbolTable(className, methods, returnTypes, params, locals); //forma uma tabela com todas estas informações
     }
 
 
