@@ -33,6 +33,13 @@ public class JmmSymbolTableBuilder {
                 null);
     }
 
+    /*TODO:
+     * FALTA IMPLEMENTAR
+     * IMPORTS-> INFORMAÇÕES SOBRE AS CLASSES IMPORTADAS
+     * CAMPOS DA CLASSE -> FIELDS DA CLASS
+     * HERITAGE -> INFORMAÇÕES SOBRE A SUPERCLASS DE UMA CLASS
+     *
+     */
     public JmmSymbolTable build(JmmNode root) {
         reports = new ArrayList<>();
         // Extrai as importações
@@ -214,7 +221,6 @@ public class JmmSymbolTableBuilder {
 
         return map;
     }
-
 
 
     /**
