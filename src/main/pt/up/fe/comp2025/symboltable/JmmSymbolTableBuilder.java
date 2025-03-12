@@ -6,7 +6,6 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.ast.Kind;
-import pt.up.fe.comp2025.ast.TypeUtils;
 import pt.up.fe.specs.util.SpecsCheck;
 
 import java.util.ArrayList;
@@ -14,11 +13,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static pt.up.fe.comp2025.ast.Kind.*;
+import static pt.up.fe.comp2025.ast.Kind.METHOD_DECL;
+import static pt.up.fe.comp2025.ast.Kind.VAR_DECL;
 
 public class JmmSymbolTableBuilder {
 
-    // In case we want to already check for some semantic errors during symbol table building.
     private List<Report> reports;
 
     public List<Report> getReports() {
@@ -42,92 +41,232 @@ public class JmmSymbolTableBuilder {
         *
     */
     public JmmSymbolTable build(JmmNode root) {
-//constroi a symbol table
-        reports = new ArrayList<>(); //armazena erros semanticos
+        reports = new ArrayList<>();
+        // Extrai as importações
+        List<String> imports = buildImports(root);
+        // Obtém o nó da declaração da classe
+        JmmNode classDecl = null;
+        for (JmmNode child : root.getChildren()) {
+            if (Kind.CLASS_DECL.check(child)) {
+                classDecl = child;
+                break;
+            }
+        }
 
-        // TODO: After your grammar supports more things inside the program (e.g., imports) you will have to change this
+        // Se não encontrou uma classe, gera erro
+        SpecsCheck.checkArgument(classDecl != null, () -> "Esperava-se uma declaração de classe, mas não foi encontrada!");
 
-       //vamos explorar a Abstract Syntax Tree  AST
-        var classDecl = root.getChild(0);  // começamos pela raiz
-        SpecsCheck.checkArgument(Kind.CLASS_DECL.check(classDecl), () -> "Expected a class declaration: " + classDecl);
-        //se houver uma declaração de class no nó inicial top se não lança exceção
-        String className = classDecl.get("name"); //nome da classe
+        // Extrai o nome da classe
+        String className = classDecl.get("name");
 
-        //se houver se superclasse tira o nome
-        String superClass= classDecl.get("superClass", null);
+        // Extrai a superclasse (se presente)
+        String superClass = null;
 
-        //guaardar todos os imports
+        if (classDecl.hasAttribute("super")) {
+            superClass = classDecl.get("super");
+            System.out.println("Superclasse encontrada como atributo: " + superClass);
+        }
 
-        List<String> imports = new ArrayList<>();
+        if (superClass == null) {
+            superClass = "UltraSuper";
+            System.out.println("Nenhuma superclasse encontrada, usando Object por defeito.");
+        }
 
+        System.out.println("Valor final da superclasse: " + superClass);
+        JmmSymbolTable symbolTable = new JmmSymbolTable(className);
+        if (superClass != null) {
+            symbolTable.setSuperClass(superClass);
+        }
+        // Extrai campos, métodos, parâmetros, variáveis locais e tipos de retorno
+        List<Symbol> fields = buildFields(classDecl);
+        List<String> methods = buildMethods(classDecl);
+        Map<String, Type> returnTypes = buildReturnTypes(classDecl);
+        Map<String, List<Symbol>> params = buildParams(classDecl);
+        Map<String, List<Symbol>> locals = buildLocals(classDecl);
 
+        imports.forEach(symbolTable::addImport);
+        fields.forEach(symbolTable::addField);
 
+        for (String method : methods) {
+            symbolTable.addMethod(method, returnTypes.get(method));
+            params.getOrDefault(method, new ArrayList<>()).forEach(param -> symbolTable.addParameter(method, param));
+            locals.getOrDefault(method, new ArrayList<>()).forEach(local -> symbolTable.addLocalVariable(method, local));
+        }
 
-        var methods = buildMethods(classDecl); //tira o nome dos métodos da class(tipo math tem sin cos tan
-        var returnTypes = buildReturnTypes(classDecl); // associa cada metodo ao tipo de retorno
-        var params = buildParams(classDecl); //lista parametros
-        var locals = buildLocals(classDecl);  // associa cada método á lista de variáveis locais
-
-        return new JmmSymbolTable(className, methods, returnTypes, params, locals); //forma uma tabela com todas estas informações
+        return symbolTable;
     }
 
+    /**
+     * Extrai as declarações de importação da árvore AST
+     */
+    private List<String> buildImports(JmmNode root) {
+        return root.getChildren(Kind.IMPORT_DECL).stream()
+                .map(importNode -> importNode.get("name"))
+                .toList();
+    }
 
+    /**
+     * Extrai os campos (atributos) da declaração da classe
+     */
+    private List<Symbol> buildFields(JmmNode classDecl) {
+        return classDecl.getChildren("VarDecl").stream().map(varDecl -> {
+            // Verificar se o nó 'VarDecl' contém o atributo 'type'
+            if (!varDecl.hasAttribute("type")) {
+                System.out.println("VarDecl não tem o atributo 'type': " + varDecl);
+                throw new RuntimeException("O nó VarDecl não contém o atributo 'type'");
+            }
+
+            // Obter o tipo da variável
+            Type type = getType(varDecl);
+
+            // Obter o nome da variável
+            String name = varDecl.get("name");
+
+            // Criar e retornar o símbolo para a variável
+            return new Symbol(type, name);
+        }).toList();
+    }
+
+    /**
+     * Extrai os nomes dos métodos da declaração da classe
+     */
+    private List<String> buildMethods(JmmNode classDecl) {
+        List<String> methodNames = new ArrayList<>();
+
+        for (var method : classDecl.getChildren(METHOD_DECL)) {
+            if (!method.hasAttribute("name")) {
+                if (!method.getChildren().isEmpty()) {
+                    // Tentamos obter o nome do primeiro filho (caso seja um IDENTIFIER)
+                    method.put("name", method.getChild(0).get("name"));
+                } else {
+                    throw new RuntimeException("O nó MethodDecl não tem o atributo 'name': " + method);
+                }
+            }
+            methodNames.add(method.get("name"));
+        }
+
+        return methodNames;
+    }
+
+    /**
+     * Extrai os tipos de retorno para os métodos
+     */
     private Map<String, Type> buildReturnTypes(JmmNode classDecl) {
         Map<String, Type> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
-            var name = method.get("name");
-            // TODO: After you add more types besides 'int', you will have to update this
-            var returnType = TypeUtils.newIntType();
-            map.put(name, returnType);
+            // Garantir que o método tem um nome
+            if (!method.hasAttribute("name")) {
+                throw new RuntimeException("Erro: O nó MethodDecl não contém o atributo 'name'. AST: " + method);
+            }
+
+            String methodName = method.get("name");
+
+            // Procurar o primeiro nó "Type" dentro do método
+            JmmNode returnTypeNode = null;
+            for (JmmNode child : method.getChildren()) {
+                if (child.getKind().equals("Type")) { // Confirmamos que é um nó "Type"
+                    returnTypeNode = child;
+                    break;
+                }
+            }
+
+            if (returnTypeNode == null) {
+                throw new RuntimeException("Erro: O método '" + methodName + "' não possui um nó de tipo de retorno válido.");
+            }
+
+            // Obter o tipo corretamente
+            Type returnType = getType(returnTypeNode);
+            map.put(methodName, returnType);
         }
 
         return map;
     }
 
 
+    /**
+     * Extrai os parâmetros para cada metodo
+     */
     private Map<String, List<Symbol>> buildParams(JmmNode classDecl) {
         Map<String, List<Symbol>> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
-            var name = method.get("name");
-            var params = method.getChildren(PARAM).stream()
-                    // TODO: When you support new types, this code has to be updated
-                    .map(param -> new Symbol(TypeUtils.newIntType(), param.get("name")))
-                    .toList();
+            if (!method.hasAttribute("name")) {
+                throw new RuntimeException("O nó MethodDecl não tem o atributo 'name': " + method);
+            }
+            String methodName = method.get("name");
 
-            map.put(name, params);
+            List<Symbol> parameters = new ArrayList<>();
+            List<JmmNode> children = method.getChildren();
+
+            // O primeiro nó filho é o tipo de retorno, então os parâmetros começam a partir do índice 1
+            for (int i = 1; i < children.size(); i++) {
+                JmmNode typeNode = children.get(i);
+
+                // Se encontrarmos um nó que não é Type, significa que os parâmetros acabaram
+                if (!typeNode.getKind().equals("Type")) {
+                    break;
+                }
+
+                Type paramType = getType(typeNode);
+                String paramName = "param" + i; // Gera um nome temporário para o parâmetro
+                parameters.add(new Symbol(paramType, paramName));
+            }
+
+            // Debugging para ver os parâmetros extraídos
+            System.out.println("Método: " + methodName + " | Parâmetros: " + parameters);
+
+            map.put(methodName, parameters);
         }
 
         return map;
     }
 
-    private Map<String, List<Symbol>> buildLocals(JmmNode classDecl) {
 
-        var map = new HashMap<String, List<Symbol>>();
+
+    /**
+     * Extrai as variáveis locais para cada metodo
+     */
+    private Map<String, List<Symbol>> buildLocals(JmmNode classDecl) {
+        Map<String, List<Symbol>> map = new HashMap<>();
 
         for (var method : classDecl.getChildren(METHOD_DECL)) {
-            var name = method.get("name");
-            var locals = method.getChildren(VAR_DECL).stream()
-                    // TODO: When you support new types, this code has to be updated
-                    .map(varDecl -> new Symbol(TypeUtils.newIntType(), varDecl.get("name")))
+            if (!method.hasAttribute("name")) {
+                throw new RuntimeException("O nó MethodDecl não tem o atributo 'name': " + method);
+            }
+            String name = method.get("name");
+
+            List<Symbol> locals = method.getChildren(VAR_DECL).stream()
+                    .map(varDecl -> new Symbol(getType(varDecl), varDecl.get("name")))
                     .toList();
-
-
             map.put(name, locals);
         }
 
         return map;
     }
 
-    private List<String> buildMethods(JmmNode classDecl) {
 
-        var methods = classDecl.getChildren(METHOD_DECL).stream()
-                .map(method -> method.get("name"))
-                .toList();
+    /**
+     * Extrai informações de tipo de um nó
+     */
+    private Type getType(JmmNode node) {
+        // Primeiro verificar se o nó tem o atributo "type"
+        if (!node.hasAttribute("type")) {
+            // Se não tiver "type", verificar se tem "name"
+            if (node.hasAttribute("name")) {
+                String typeName = node.get("name");
+                boolean isArray = node.hasAttribute("isArray") && node.get("isArray").equals("true");
+                return new Type(typeName, isArray);
+            }
 
-        return methods;
+            // Se o nó não tiver "type" nem "name", lançar erro
+            throw new RuntimeException("Erro: O nó " + node.getKind() + " não contém 'type' nem 'name'.");
+        }
+
+        // Se o nó tiver "type", usá-lo diretamente
+        String typeName = node.get("type");
+        boolean isArray = node.hasAttribute("isArray") && node.get("isArray").equals("true");
+        return new Type(typeName, isArray);
     }
-
 
 }

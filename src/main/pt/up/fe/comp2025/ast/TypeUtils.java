@@ -11,17 +11,19 @@ import java.util.List;
 import static pt.up.fe.comp2025.ast.Kind.INTEGER_LITERAL;
 
 /**
- * Utility methods regarding types.
+ * Classe utilitária para lidar com tipos na AST.
  */
 public class TypeUtils {
 
 
-    private final  JmmSymbolTable table;
+    private final JmmSymbolTable table;
+
 
     public TypeUtils(SymbolTable table) {
         this.table = (JmmSymbolTable) table;
     }
 
+    // Métodos para criar tipos básicos
     public static Type newIntType() {
         return new Type("int", false);
     }
@@ -34,110 +36,122 @@ public class TypeUtils {
         return new Type("String", false);
     }
 
+    public static Type newIntArrayType() {
+        return new Type("int", true);
+    }
 
-    //converte o tipo do node da Abstract Syntax Table para um tipo de obj
+    public static Type newUserType(String name) {
+        return new Type(name, false);
+    }
+
+    /**
+     * Converte um nó TYPE da AST num objeto Type.
+     */
     public static Type convertType(JmmNode typeNode) {
+        if (!Kind.TYPE.check(typeNode)) {
+            throw new IllegalArgumentException("Nó TYPE esperado, mas recebeu: " + typeNode.getKind());
+        }
 
         var name = typeNode.get("name");
+        var isArray = name.endsWith("[]");
 
-        var isArray = name.endsWith("[]");//se acaba com [] então é um array lol
-
-        if(isArray){
-            name=name.substring(0,name.length()-2);
+        if (isArray) {
+            name = name.substring(0, name.length() - 2);
         }
 
         return new Type(name, isArray);
     }
 
-
     /**
-     * Gets the {@link Type} of an arbitrary expression.
-     *
-     * @param expr
-     * @return
+     * Determina o tipo de uma expressão na AST.
      */
 
     //nota ainda não percebi como fazer a parte para o bool e para a string pq n exitem types para eles
     public Type getExprType(JmmNode expr) {
-
         Kind kind = Kind.fromString(expr.getKind());
 
-        switch ( kind){
+        switch (kind) {
             case INTEGER_LITERAL:
                 return newIntType();
-            case  VAR_REF_EXPR:
-                String varName = expr.get("name");
-                for (var method : table.getMethods()) {
-                    List<Symbol> locals = table.getLocalVariables(method);
-                    List<Symbol> params = table.getParameters(method);
 
-                    for (Symbol local : locals) {
-                        if (local.getName().equals(varName)) {
-                            return local.getType();
-                        }
-                    }
+            case VAR_REF_EXPR:
+                return getVariableType(expr.get("name"));
 
-                    for (Symbol param : params) {
-                        if (param.getName().equals(varName)) {
-                            return param.getType();
-                        }
-                    }
-                }
-                for (Symbol field : table.getFields()) {
-                    if (field.getName().equals(varName)) {
-                        return field.getType();
-                    }
-                }
-
-                throw new RuntimeException("Variable not found: " + varName);
             case METHOD_DECL:
-                String methodName = expr.get("name");
-                return table.getReturnType(methodName);
+                return getMethodReturnType(expr.get("name"));
+
             case BINARY_EXPR:
-                String op= expr.get("op");
-                switch (op){
-                    case "+":
-                    case "-":
-                    case "*":
-                    case "/":
-                        return newIntType();
-                    case "<":
-                    case ">":
-                    case "<=":
-                    case ">=":
-                    case "==":
-                    case "!=":
-                        return newBooleanType();
+                return getBinaryExprType(expr);
 
-                    case "&&":
-                    case "||":
-                        return newBooleanType();
-
-                    default:
-                        throw new RuntimeException("Op não é suportado: " + op);
-                }
+            case TYPE:
+                return convertType(expr);
 
             default:
-                throw new RuntimeException("Expreção não é suportada: " + kind);
+                throw new RuntimeException("Expressão não suportada: " + kind);
         }
     }
-    /**
-     * Enum that mirrors the nodes that are supported by the AST.
-     *
-     * public enum Kind {
-     *     PROGRAM,
-     *     CLASS_DECL,
-     *     VAR_DECL,
-     *     TYPE,
-     *     METHOD_DECL,
-     *     PARAM,
-     *     STMT,
-     *     ASSIGN_STMT,
-     *     RETURN_STMT,
-     *     EXPR,
-     *     BINARY_EXPR,
-     *     INTEGER_LITERAL,
-     *     VAR_REF_EXPR;
-     */
 
+    /**
+     * Obtém o tipo de uma variável através da tabela de símbolos.
+     */
+    private Type getVariableType(String varName) {
+        for (var method : table.getMethods()) {
+            for (var localVar : table.getLocalVariables(method)) {
+                if (localVar.getName().equals(varName)) {
+                    return localVar.getType();
+                }
+            }
+        }
+
+        for (var method : table.getMethods()) {
+            for (var param : table.getParameters(method)) {
+                if (param.getName().equals(varName)) {
+                    return param.getType();
+                }
+            }
+        }
+
+        for (var field : table.getFields()) {
+            if (field.getName().equals(varName)) {
+                return field.getType();
+            }
+        }
+
+        throw new RuntimeException("Variável não encontrada: " + varName);
+    }
+
+    /**
+     * Obtém o tipo de retorno de um método.
+     */
+    private Type getMethodReturnType(String methodName) {
+        return table.getReturnType(methodName);
+    }
+
+    /**
+     * Determina o tipo resultante de uma operação binária.
+     */
+    private Type getBinaryExprType(JmmNode expr) {
+        String op = expr.get("op");
+
+        switch (op) {
+            case "+":
+            case "-":
+            case "*":
+            case "/":
+                return newIntType();
+
+            case "<":
+            case ">":
+            case "<=":
+            case ">=":
+            case "==":
+            case "!=":
+            case "&&":
+            case "||":
+                return newBooleanType();
+
+            default:
+                throw new RuntimeException("Operador não suportado: " + op);
+        }
+    }
 }
