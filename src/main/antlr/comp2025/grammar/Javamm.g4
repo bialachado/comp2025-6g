@@ -17,17 +17,21 @@ MAIN : 'main';
 STRING : 'String';
 IF : 'if';
 ELSE : 'else';
+ELSEIF : 'else if';
 WHILE : 'while';
+FOR : 'for';
 LENGTH : 'length';
 NEW : 'new';
 TRUE : 'true';
 FALSE : 'false';
 THIS : 'this';
 
-INTEGER : [0-9]+ ;
-ID : [a-zA-Z][a-zA-Z0-9]* ;
+INTEGER : [0] | ([1-9][0-9]*) ;
+ID : [a-zA-Z_$][a-zA-Z_$0-9]* ;
 
 WS : [ \t\n\r\f]+ -> skip ;
+SINGLE_COMMENT : '//' .*? '\n' -> skip ;
+MULTI_COMMENT : '/*' .*? '*/' -> skip ;
 
 program
     : (importDecl)* classDecl EOF
@@ -53,37 +57,39 @@ methodDecl
 
 type
     : name=BOOL
-    | name=INT ('[' ']')?
+    | name=INT ('...')?
     | name=ID
     | name=STRING
     | name=VOID
+    | type '[' ']'
     ;
 
 stmt
-    : '{' (stmt)* '}'
-    | varDecl
-    | var=ID '=' expr ';'
-    | var=ID '[' expr ']' '=' expr ';'
-    | IF '(' expr ')' stmt (ELSE stmt)?
-    | WHILE '(' expr ')' stmt
-    | expr ';'
+    : '{' (stmt)* '}' #Brackets
+    | varDecl #VarDeclStmt
+    | var=ID '=' expr ';' #Assigment
+    | var=ID '[' expr ']' '=' expr ';' #ArrayAssign
+    | IF '(' expr ')' stmt (ELSEIF '(' expr ')' stmt)* (ELSE stmt)? #IfStmt
+    | WHILE '(' expr ')' stmt #WhileStmt
+    | FOR '(' stmt ';' expr ';' expr ')' stmt #ForStmt
+    | expr ';' #ExprStmt
     ;
 
 expr
-    : expr '[' expr ']'                                                    // array indexing
-    | expr '.' op='length'                                                 // .length access
-    | expr '.' name=ID '(' (expr (',' expr)*)? ')'                         // method call
-    | NEW type '[' expr ']'                                                // new array
-    | NEW name=ID '(' ')'                                                  // new object
-    | expr op=('*' | '/' | '+' | '-' | '<' | '>' | '==' | '&&' | '%') expr // binary ops
-    | op='!' expr                                                          // unary op
-    | '(' expr ')'                                                         // parens
-    | '[' expr (',' expr)* ']'                                             // array literal
-    | value=INTEGER
-    | value=TRUE
-    | value=FALSE
-    | value=ID
-    | value=THIS
+    : expr '[' expr ']' #Array                                               // array indexing
+    | expr '.' op='length' #Length                                           // .length access
+    | expr '.' name=ID '(' (expr (',' expr)*)? ')' #MethodCall               // method call
+    | NEW type '[' expr ']' #ArrayDeclaration                                // new array
+    | NEW name=ID '(' ')' #NewObject                                         // new object
+    | expr op=('*' | '/' | '+' | '-' | '<' | '>' | '<=' | '>=' | '==' | '!=' | '+=' | '-=' | '*=' | '/=' | '&&' | '||' | '%') expr #BinaryOp  // binary ops
+    | op='!' expr #Negation                                                  // unary op
+    | '(' expr ')' #Parentesis                                               // parens
+    | '[' expr (',' expr)* ']' #ArrayLiteral                                 // array literal
+    | value=INTEGER #Integer
+    | value=TRUE #Identifier
+    | value=FALSE #Identifier
+    | value=ID #Identifier
+    | value=THIS #Object
     ;
 
 
