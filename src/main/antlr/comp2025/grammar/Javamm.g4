@@ -9,6 +9,8 @@ INT : 'int' ;
 PUBLIC : 'public' ;
 PRIVATE : 'private' ;
 BOOL : 'boolean' ;
+DOUBLE : 'double';
+FLOAT : 'float';
 RETURN : 'return' ;
 IMPORT : 'import';
 STATIC : 'static';
@@ -56,12 +58,14 @@ methodDecl
    ;
 
 type
-    : name=BOOL
-    | name=INT ('...')?
-    | name=ID
-    | name=STRING
-    | name=VOID
-    | type '[' ']'
+    : name=BOOL #Boolean
+    | name=INT ('...')? #IntType
+    | name=DOUBLE #Double
+    | name=FLOAT #Float
+    | name=ID #ClassType
+    | name=STRING #String
+    | name=VOID #Void
+    | name=INT '[' ']' #IntArray
     ;
 
 stmt
@@ -76,10 +80,10 @@ stmt
     ;
 
 expr
-    : expr '[' expr ']' #Array                                               // array indexing
+    : expr '[' expr ']' #ArraySubscript                                               // array indexing
     | expr '.' op='length' #Length                                           // .length access
     | expr '.' name=ID '(' (expr (',' expr)*)? ')' #MethodCall               // method call
-    | NEW type '[' expr ']' #ArrayDeclaration                                // new array
+    | NEW name=INT '[' expr ']' #ArrayDeclaration                                // new array
     | NEW name=ID '(' ')' #NewObject                                         // new object
     | expr op=('*' | '/' | '+' | '-' | '<' | '>' | '<=' | '>=' | '==' | '!=' | '+=' | '-=' | '*=' | '/=' | '&&' | '||' | '%') expr #BinaryOp  // binary ops
     | op='!' expr #Negation                                                  // unary op
