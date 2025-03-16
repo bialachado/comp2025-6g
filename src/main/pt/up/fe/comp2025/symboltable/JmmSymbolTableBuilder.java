@@ -162,17 +162,15 @@ public class JmmSymbolTableBuilder {
 
             String methodName = method.get("name");
 
-            // Procurar o primeiro nó "Type" dentro do método
-            JmmNode returnTypeNode = null;
-            for (JmmNode child : method.getChildren()) {
-                if (child.getKind().equals("Type")) { // Confirmamos que é um nó "Type"
-                    returnTypeNode = child;
-                    break;
-                }
-            }
+            // O tipo de retorno é o primeiro filho do MethodDecl
+            JmmNode returnTypeNode = method.getChildren().get(0);
 
-            if (returnTypeNode == null) {
-                throw new RuntimeException("Erro: O método '" + methodName + "' não possui um nó de tipo de retorno válido.");
+            // Certificar-se de que o primeiro filho é um tipo válido
+            if (!(returnTypeNode.getKind().equals("IntType") ||
+                    returnTypeNode.getKind().equals("Boolean") ||
+                    returnTypeNode.getKind().equals("ClassType") ||
+                    returnTypeNode.getKind().equals("VoidType"))) {
+                throw new RuntimeException("Erro: O método '" + methodName + "' não possui um nó de tipo de retorno válido. Encontrado: " + returnTypeNode);
             }
 
             // Obter o tipo corretamente
@@ -199,22 +197,29 @@ public class JmmSymbolTableBuilder {
             List<Symbol> parameters = new ArrayList<>();
             List<JmmNode> children = method.getChildren();
 
-            // O primeiro nó filho é o tipo de retorno, então os parâmetros começam a partir do índice 1
+            // Os parâmetros começam a partir do índice 1 (índice 0 é o tipo de retorno)
             for (int i = 1; i < children.size(); i++) {
-                JmmNode typeNode = children.get(i);
+                JmmNode paramNode = children.get(i);
 
-                // Se encontrarmos um nó que não é Type, significa que os parâmetros acabaram
-                if (!typeNode.getKind().equals("Type")) {
+                // Se encontrarmos um nó que não representa um tipo, paramos (chegamos ao corpo do método)
+                if (!(paramNode.getKind().equals("IntType") ||
+                        paramNode.getKind().equals("Boolean") ||
+                        paramNode.getKind().equals("ClassType"))) {
                     break;
                 }
 
-                Type paramType = getType(typeNode);
-                String paramName = "param" + i; // Gera um nome temporário para o parâmetro
+                // Obter o tipo do parâmetro
+                Type paramType = getType(paramNode);
+
+                // Criar nome do parâmetro (Se a AST não o tiver, geramos um nome temporário)
+                String paramName = paramNode.hasAttribute("name") ? paramNode.get("name") : "param" + i;
+
+                // Adicionar à lista de parâmetros
                 parameters.add(new Symbol(paramType, paramName));
             }
 
-            // Debugging para ver os parâmetros extraídos
-            System.out.println("Método: " + methodName + " | Parâmetros: " + parameters);
+            // Depuração: Verificar os parâmetros extraídos
+            System.out.println("Método: " + methodName + " | Parâmetros extraídos: " + parameters);
 
             map.put(methodName, parameters);
         }
@@ -249,21 +254,26 @@ public class JmmSymbolTableBuilder {
      * Extrai informações de tipo de um nó
      */
     private Type getType(JmmNode node) {
-        // Primeiro verificar se o nó tem o atributo "type"
-        if (!node.hasAttribute("type")) {
-            // Se não tiver "type", verificar se tem "name"
-            if (node.hasAttribute("name")) {
-                String typeName = node.get("name");
-                boolean isArray = node.hasAttribute("isArray") && node.get("isArray").equals("true");
-                return new Type(typeName, isArray);
-            }
+        String typeName;
 
-            // Se o nó não tiver "type" nem "name", lançar erro
-            throw new RuntimeException("Erro: O nó " + node.getKind() + " não contém 'type' nem 'name'.");
+        // Verificar se é um tipo primitivo ou uma classe
+        switch (node.getKind()) {
+            case "IntType":
+                typeName = "int";
+                break;
+            case "Boolean":
+                typeName = "boolean";
+                break;
+            case "ClassType":
+                typeName = node.get("name"); // Nome da classe
+                break;
+            case "VoidType":
+                typeName = "void";
+                break;
+            default:
+                throw new RuntimeException("Erro: Tipo desconhecido encontrado no nó " + node.getKind());
         }
 
-        // Se o nó tiver "type", usá-lo diretamente
-        String typeName = node.get("type");
         boolean isArray = node.hasAttribute("isArray") && node.get("isArray").equals("true");
         return new Type(typeName, isArray);
     }
