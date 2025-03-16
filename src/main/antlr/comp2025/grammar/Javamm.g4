@@ -4,6 +4,7 @@ grammar Javamm;
     package pt.up.fe.comp2025;
 }
 
+// Definição de tokens para palavras-chave da linguagem
 CLASS : 'class' ;
 INT : 'int' ;
 PUBLIC : 'public' ;
@@ -24,66 +25,103 @@ TRUE : 'true';
 FALSE : 'false';
 THIS : 'this';
 
-INTEGER : [0-9]+ ;
-ID : [a-zA-Z][a-zA-Z0-9]* ;
+// Definição de tokens para identificadores e literais
+INTEGER : [0-9]+ ; // Números inteiros
+ID : [a-zA-Z][a-zA-Z0-9]* ; // Identificadores
 
+// Ignora espaços em branco e quebras de linha
 WS : [ \t\n\r\f]+ -> skip ;
 
+// Suporte para argumentos variáveis e arrays
+VARARGS : '...';
+ArraySuffix : '[' ']';
+
+// Definição da regra principal da gramática
 program
-    : (importDecl)* classDecl EOF
+    : (importDecl)* classDecl EOF               // Um programa pode ter múltiplas importações e uma declaração de classe
     ;
 
+// Definição de importações
 importDecl
-    : IMPORT name=ID ('.' values+=ID)* ';'
+    : IMPORT name=(ID|MAIN) ('.' values+=(ID|MAIN))* ';' // Importa pacotes
     ;
 
+// Declaração de classes
 classDecl
-    : CLASS name=ID ('extends' extendsName=ID)? '{' (varDecl)* (methodDecl)* '}'
+    : CLASS name=(ID|MAIN) ('extends' extendsName=ID)? '{' (varDecl)* (methodDecl)* '}' // Pode herdar de outra classe
     ;
 
+// Lista de parâmetros de métodos
+params
+    : param (',' param)*
+    ;
+
+// Definição de um parâmetro
+param
+    : type paramName=ID
+    | type ArraySuffix paramName=ID                     // Parâmetro de array
+    | type VARARGS paramName=ID                         // Parâmetro variádico
+    ;
+
+// Declaração de variáveis
 varDecl
-    : type ID ('[' ']')* ('=' expr)? ';'
+    : type name=(ID|STRING|MAIN|LENGTH) ';'          // Nome pode ser um identificador ou palavras-chave específicas
     ;
 
-methodDecl
-   : PUBLIC? STATIC VOID MAIN '(' 'String' '[' ']' ID? ')' '{' (varDecl)* (stmt)* '}'
-   | (PUBLIC)? (STATIC)? type methodName=ID '(' (type ID (',' type ID)*
-   | type '...' ID)? ')' '{' (varDecl)* (stmt)* (RETURN expr ';')? '}'
-   ;
+// Declaração de métodos, incluindo construtores e métodos principais
+methodDecl locals[boolean isPublic=false, boolean isMain=false]
+    : (PUBLIC {$isPublic=true;})? STATIC? type name=(ID|'length'|MAIN)
+        '(' params? ')'
+        '{' (varDecl)* (stmt)* returnStmt* '}'
+    ;
 
-type
-    : name=BOOL
-    | name=INT ('[' ']')?
-    | name=ID
-    | name=STRING
+// Definição de tipos suportados
+// O uso de "locals" permite armazenar se um tipo é array ou varargs
+// Tipos incluem primitivos, classes e palavras reservadas
+
+type locals[boolean isArray=false, boolean isVarArgs=false]
+    : name=INT ArraySuffix {$isArray=true;}
+    | name=INT VARARGS {$isVarArgs=true; $isArray=true;}
+    | name=INT
+    | name=BOOL
     | name=VOID
+    | name=STRING
+    | name=ID
+    | name=MAIN
+    | name=LENGTH
     ;
 
+// Declaração de retorno
+returnStmt
+    : RETURN expr ';'
+    ;
+
+// Definição de instruções (statements)
 stmt
-    : '{' (stmt)* '}'
-    | varDecl
-    | var=ID '=' expr ';'
-    | var=ID '[' expr ']' '=' expr ';'
-    | IF '(' expr ')' stmt (ELSE stmt)?
-    | WHILE '(' expr ')' stmt
-    | expr ';'
+    : '{' (stmt)* '}'                                           // Bloco de código
+    | varDecl                                                   // Declaração de variável
+    | var=ID '=' expr ';'                                       // Atribuição de variável
+    | var=ID '[' expr ']' '=' expr ';'                          // Atribuição em arrays
+    | IF '(' expr ')' stmt (ELSE stmt)?                         // Estrutura de controle if-else
+    | WHILE '(' expr ')' stmt                                   // Estrutura de controle while
+    | expr ';'                                                  // Expressões simples
+    | RETURN expr ';'                                           // Instrução de retorno
     ;
 
+// Definição de expressões
 expr
-    : expr '[' expr ']'                                                    // array indexing
-    | expr '.' op='length'                                                 // .length access
-    | expr '.' name=ID '(' (expr (',' expr)*)? ')'                         // method call
-    | NEW type '[' expr ']'                                                // new array
-    | NEW name=ID '(' ')'                                                  // new object
-    | expr op=('*' | '/' | '+' | '-' | '<' | '>' | '==' | '&&' | '%') expr // binary ops
-    | op='!' expr                                                          // unary op
-    | '(' expr ')'                                                         // parens
-    | '[' expr (',' expr)* ']'                                             // array literal
-    | value=INTEGER
-    | value=TRUE
+    : expr '[' expr ']'                                                    // Indexação de array
+    | expr '.' op='length'                                                 // Acesso ao atributo .length
+    | expr '.' name=ID '(' (expr (',' expr)*)? ')'                         // Chamada de método
+    | NEW type '[' expr ']'                                                // Criação de novo array
+    | NEW name=ID '(' ')'                                                  // Instanciação de objeto
+    | expr op=('*' | '/' | '+' | '-' | '<' | '>' | '==' | '&&' | '%') expr // Operações binárias
+    | op='!' expr                                                          // Operação unária (negação)
+    | '(' expr ')'                                                         // Parênteses para agrupamento
+    | '[' expr (',' expr)* ']'                                             // Inicialização de array
+    | value=INTEGER                                                        // Valores inteiros
+    | value=TRUE                                                           // Valores booleanos
     | value=FALSE
-    | value=ID
-    | value=THIS
+    | value=ID                                                             // Identificadores
+    | value=THIS                                                           // Referência a this
     ;
-
-

@@ -71,6 +71,9 @@ public class TypeUtils {
             case METHOD_DECL:
                 return getMethodReturnType(expr.get("name"));
 
+            case METHOD_CALL_EXPR:
+                return getMethodReturnType(expr.get("name"));
+
             case BINARY_EXPR:
                 return getBinaryExprType(expr);
 
@@ -115,8 +118,15 @@ public class TypeUtils {
      * Obtém o tipo de retorno de um método.
      */
     private Type getMethodReturnType(String methodName) {
-        return table.getReturnType(methodName);
+        Type returnType = table.getReturnType(methodName);
+
+        var params = table.getParameters(methodName);
+
+        System.out.println("Method: " + methodName + " Parameters: " + params);
+
+        return returnType;
     }
+
 
     /**
      * Determina o tipo resultante de uma operação binária.
