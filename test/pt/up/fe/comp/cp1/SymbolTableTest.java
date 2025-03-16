@@ -131,3 +131,4 @@ public class SymbolTableTest {
         assertEquals("Parameter 3", "Parameters", parameters.get(2).getType().getName());
     }
 }
+
