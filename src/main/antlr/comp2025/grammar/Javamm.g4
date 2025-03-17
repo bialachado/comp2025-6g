@@ -4,6 +4,7 @@ grammar Javamm;
     package pt.up.fe.comp2025;
 }
 
+// Definição de tokens para palavras-chave da linguagem
 CLASS : 'class' ;
 INT : 'int' ;
 PUBLIC : 'public' ;
@@ -28,72 +29,107 @@ TRUE : 'true';
 FALSE : 'false';
 THIS : 'this';
 
-INTEGER : [0] | ([1-9][0-9]*) ;
-ID : [a-zA-Z_$][a-zA-Z_$0-9]* ;
+// Definição de tokens para identificadores e literais
+INTEGER : [0] | ([1-9][0-9]*) ;  // Números inteiros
+ID : [a-zA-Z_$][a-zA-Z_$0-9]* ;  // Identificadores
 
+// Ignora espaços em branco e quebras de linha
 WS : [ \t\n\r\f]+ -> skip ;
 SINGLE_COMMENT : '//' .*? '\n' -> skip ;
 MULTI_COMMENT : '/*' .*? '*/' -> skip ;
 
+// Suporte para argumentos variáveis e arrays
+VARARGS : '...';
+ArraySuffix : '[' ']';
+
+// Definição da regra principal da gramática
 program
-    : (importDecl)* classDecl EOF
+    : (importDecl)* classDecl EOF               // Um programa pode ter múltiplas importações e uma declaração de classe
     ;
 
+// Definição de importações
 importDecl
-    : IMPORT name=ID ('.' values+=ID)* ';'
+    : IMPORT name=(ID|MAIN) ('.' values+=(ID|MAIN))* ';' // Importa pacotes
     ;
 
+// Declaração de classes
 classDecl
-    : CLASS name=ID ('extends' extendsName=ID)? '{' (varDecl)* (methodDecl)* '}'
+    : CLASS name=(ID|MAIN) ('extends' extendsName=ID)? '{' (varDecl)* (methodDecl)* '}' // Pode herdar de outra classe
     ;
 
+// Lista de parâmetros de métodos
+params
+    : param (',' param)*
+    ;
+
+// Definição de um parâmetro
+param
+    : type paramName=ID
+    | type ArraySuffix paramName=ID                     // Parâmetro de array
+    | type VARARGS paramName=ID                         // Parâmetro variádico
+    ;
+
+// Declaração de variáveis
 varDecl
-    : type ID ('[' ']')* ('=' expr)? ';'
+    : type name=(ID|STRING|MAIN|LENGTH) ';'          // Nome pode ser um identificador ou palavras-chave específicas
     ;
 
-methodDecl
-   : PUBLIC? STATIC VOID MAIN '(' 'String' '[' ']' ID? ')' '{' (varDecl)* (stmt)* '}'
-   | (PUBLIC)? (STATIC)? type methodName=ID '(' (type ID (',' type ID)*
-   | type '...' ID)? ')' '{' (varDecl)* (stmt)* (RETURN expr ';')? '}'
-   ;
+// Declaração de métodos, incluindo construtores e métodos principais
+methodDecl locals[boolean isPublic=false, boolean isMain=false]
+    : (PUBLIC {$isPublic=true;})? STATIC? type name=(ID|'length'|MAIN)
+        '(' params? ')'
+        '{' (varDecl)* (stmt)* returnStmt* '}'
+    ;
 
-type
-    : name=BOOL #Boolean
-    | name=INT ('...')? #IntType
-    | name=DOUBLE #Double
-    | name=FLOAT #Float
-    | name=ID #ClassType
-    | name=STRING #String
+
+// Definição de tipos suportados
+// O uso de "locals" permite armazenar se um tipo é array ou varargs
+// Tipos incluem primitivos, classes e palavras reservadas
+
+type locals[boolean isArray=false, boolean isVarArgs=false]
+    : name=INT ArraySuffix {$isArray=true;} #IntArray
+    | name=INT VARARGS {$isVarArgs=true; $isArray=true;} #IntVarargs
+    | name=INT #Int
+    | name=BOOL #Boolean
     | name=VOID #Void
-    | name=INT '[' ']' #IntArray
+    | name=STRING #String
+    | name=ID #ClassType
+    | name=MAIN #Main
+    | name=LENGTH #Len
     ;
 
+// Declaração de retorno
+returnStmt
+    : RETURN expr ';'
+    ;
+
+// Definição de instruções (statements)
 stmt
-    : '{' (stmt)* '}' #Brackets
-    | varDecl #VarDeclStmt
-    | var=ID '=' expr ';' #Assigment
-    | var=ID '[' expr ']' '=' expr ';' #ArrayAssign
-    | IF '(' expr ')' stmt (ELSEIF '(' expr ')' stmt)* (ELSE stmt)? #IfStmt
-    | WHILE '(' expr ')' stmt #WhileStmt
-    | FOR '(' stmt ';' expr ';' expr ')' stmt #ForStmt
-    | expr ';' #ExprStmt
+    : '{' (stmt)* '}' #Brackets                                                 // Bloco de código
+    | varDecl #VarDeclStmt                                                      // Declaração de variável
+    | var=ID '=' expr ';' #Assigment                                            // Atribuição de variável
+    | var=ID '[' expr ']' '=' expr ';' #ArrayAssign                             // Atribuição em arrays
+    | IF '(' expr ')' stmt (ELSEIF '(' expr ')' stmt)* (ELSE stmt)? #IfStmt     // Estrutura de controle if-else
+    | WHILE '(' expr ')' stmt #WhileStmt                                        // Estrutura de controle while
+    | FOR '(' stmt ';' expr ';' expr ')' stmt #ForStmt                          // Estrutura de controle for
+    | expr ';' #ExprStmt                                                        // Expressões simples
+    | RETURN expr ';' #ReturnExpr                                           // Instrução de retorno
     ;
 
+// Definição de expressões
 expr
-    : expr '[' expr ']' #ArraySubscript                                               // array indexing
-    | expr '.' op='length' #Length                                           // .length access
-    | expr '.' name=ID '(' (expr (',' expr)*)? ')' #MethodCall               // method call
-    | NEW name=INT '[' expr ']' #ArrayDeclaration                                // new array
-    | NEW name=ID '(' ')' #NewObject                                         // new object
-    | expr op=('*' | '/' | '+' | '-' | '<' | '>' | '<=' | '>=' | '==' | '!=' | '+=' | '-=' | '*=' | '/=' | '&&' | '||' | '%') expr #BinaryOp  // binary ops
-    | op='!' expr #Negation                                                  // unary op
-    | '(' expr ')' #Parentesis                                               // parens
-    | '[' expr (',' expr)* ']' #ArrayLiteral                                 // array literal
-    | value=INTEGER #Integer
-    | value=TRUE #Identifier
+    : expr '[' expr ']' #ArraySubscript                                                  // Indexação de array
+    | expr '.' op='length' #Length                                                       // Acesso ao atributo .length
+    | expr '.' name=ID '(' (expr (',' expr)*)? ')' #MethodCall                           // Chamada de método
+    | NEW type '[' expr ']' #ArrayDeclaration                                            // Criação de novo array
+    | NEW name=ID '(' ')' #NewObject                                                     // Instanciação de objeto
+    | expr op=('*' | '/' | '+' | '-' | '<' | '>' | '<=' | '>=' | '==' | '!=' | '+=' | '-=' | '*=' | '/=' | '&&' | '||' | '%') expr #BinaryOp // Operações binárias
+    | op='!' expr #Negation                                                          // Operação unária (negação)
+    | '(' expr ')' #Parentesis                                                           // Parênteses para agrupamento
+    | '[' expr (',' expr)* ']' #ArrayLiteral                                             // Inicialização de array
+    | value=INTEGER #Integer                                                             // Valores inteiros
+    | value=TRUE #Identifier                                                             // Valores booleanos
     | value=FALSE #Identifier
-    | value=ID #Identifier
-    | value=THIS #Object
+    | value=ID #Identifier                                                                // Identificadores
+    | value=THIS #Object                                                                  // Referência a this
     ;
-
-

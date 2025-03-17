@@ -21,6 +21,8 @@ public enum Kind {
     TYPE,            // Represents a type (e.g., int, boolean, MyClass)
     METHOD_DECL,     // Represents a method declaration
     PARAM,           // Represents a parameter inside a method
+    PARAMS,
+    METHOD_CALL_EXPR, // Represents a method call expression
     STMT,            // Generic statement (general container for statements)
     ASSIGN_STMT,     // Assignment statement (e.g., x = 5)
     RETURN_STMT,     // Return statement (e.g., return x;)
@@ -57,12 +59,12 @@ public enum Kind {
     /**
      * Converts the given Kind(s) to their respective node names as a list of strings.
      *
-     * @param firstKind The first kind to convert.
+     * @param firstKind  The first kind to convert.
      * @param otherKinds The other kinds to convert (optional).
      * @return A list of node names.
      */
     public static List<String> toNodeName(Kind firstKind, Kind... otherKinds) {
-        List<String> nodeNames = new ArrayList<>();
+        var nodeNames = new ArrayList<String>();
         nodeNames.add(firstKind.getNodeName());
 
         for (Kind kind : otherKinds) {
@@ -110,7 +112,7 @@ public enum Kind {
     /**
      * Tests whether the node matches any of the provided kinds.
      *
-     * @param node The node to check.
+     * @param node        The node to check.
      * @param kindsToTest The kinds to test against.
      * @return true if the node matches any of the provided kinds, otherwise false.
      */
@@ -126,7 +128,7 @@ public enum Kind {
     /**
      * Performs a check on the node and throws an exception if none of the provided kinds match.
      *
-     * @param node The node to check.
+     * @param node        The node to check.
      * @param kindsToTest The kinds to test against.
      */
     public static void checkOrThrow(JmmNode node, Kind... kindsToTest) {
