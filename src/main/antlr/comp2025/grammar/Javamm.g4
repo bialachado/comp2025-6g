@@ -128,8 +128,8 @@ expr
     | '(' expr ')' #Parentesis                                                           // Parênteses para agrupamento
     | '[' expr (',' expr)* ']' #ArrayLiteral                                             // Inicialização de array
     | value=INTEGER #Integer                                                             // Valores inteiros
-    | value=TRUE #Identifier                                                             // Valores booleanos
-    | value=FALSE #Identifier
+    | value=TRUE #Bool                                                             // Valores booleanos
+    | value=FALSE #Bool
     | value=ID #Identifier                                                                // Identificadores
     | value=THIS #Object                                                                  // Referência a this
     ;
