@@ -29,7 +29,9 @@ public enum Kind {
     EXPR,            // Generic expression node
     BINARY_EXPR,     // Binary expressions (e.g., a + b, a < b)
     INTEGER_LITERAL, // Integer literal (e.g., 42)
-    VAR_REF_EXPR;    // Variable reference expression (e.g., x)
+    VAR_REF_EXPR,    // Variable reference expression (e.g., x)
+    METHOD_HAS_RETURN,
+    METHOD_DOES_NOT_HAVE_RETURN;
 
     private final String name;
 

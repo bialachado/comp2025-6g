@@ -8,6 +8,7 @@ import pt.up.fe.comp.jmm.parser.JmmParserResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp.jmm.report.ReportType;
 import pt.up.fe.comp.jmm.report.Stage;
+import pt.up.fe.comp2025.analysis.passes.UndeclaredMethod;
 import pt.up.fe.comp2025.analysis.passes.UndeclaredVariable;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTableBuilder;
 
@@ -27,7 +28,7 @@ public class JmmAnalysisImpl implements JmmAnalysis {
      * @return
      */
     private List<AnalysisVisitor> buildPasses(SymbolTable table) {
-        return List.of(new UndeclaredVariable());
+        return List.of(new UndeclaredVariable(), new UndeclaredMethod());
     }
 
     @Override
@@ -46,7 +47,11 @@ public class JmmAnalysisImpl implements JmmAnalysis {
     public JmmSemanticsResult semanticAnalysis(JmmSemanticsResult semanticsResult) {
 
         var table = semanticsResult.getSymbolTable();
-
+        /*
+        System.out.println("Métodos na classe: " + table.getMethods());
+        System.out.println("Superclasse: " + table.getSuper());
+        System.out.println("Classes importadas: " + table.getImports());
+        */
         var analysisVisitors = buildPasses(table);
 
         var rootNode = semanticsResult.getRootNode();

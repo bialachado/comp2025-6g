@@ -8,16 +8,11 @@ grammar Javamm;
 CLASS : 'class' ;
 INT : 'int' ;
 PUBLIC : 'public' ;
-PRIVATE : 'private' ;
 BOOL : 'boolean' ;
-DOUBLE : 'double';
-FLOAT : 'float';
 RETURN : 'return' ;
 IMPORT : 'import';
 STATIC : 'static';
 VOID : 'void';
-MAIN : 'main';
-STRING : 'String';
 IF : 'if';
 ELSE : 'else';
 ELSEIF : 'else if';
@@ -49,12 +44,13 @@ program
 
 // Definição de importações
 importDecl
-    : IMPORT name=(ID|MAIN) ('.' values+=(ID|MAIN))* ';' // Importa pacotes
+    : IMPORT name=ID ('.' values+=ID)* ';' // Importa pacotes
     ;
+
 
 // Declaração de classes
 classDecl
-    : CLASS name=(ID|MAIN) ('extends' extendsName=ID)? '{' (varDecl)* (methodDecl)* '}' // Pode herdar de outra classe
+    : CLASS name=ID ('extends' extendsName=ID)? '{' (varDecl)* (methodDecl)* '}' // Pode herdar de outra classe
     ;
 
 // Lista de parâmetros de métodos
@@ -71,14 +67,17 @@ param
 
 // Declaração de variáveis
 varDecl
-    : type name=(ID|STRING|MAIN|LENGTH) ';'          // Nome pode ser um identificador ou palavras-chave específicas
+    : type name=ID ';'          // Nome pode ser um identificador ou palavras-chave específicas
     ;
 
 // Declaração de métodos, incluindo construtores e métodos principais
 methodDecl locals[boolean isPublic=false, boolean isMain=false]
-    : (PUBLIC {$isPublic=true;})? STATIC? type name=(ID|'length'|MAIN)
+    : (PUBLIC {$isPublic=true;})? STATIC? type name=ID
         '(' params? ')'
-        '{' (varDecl)* (stmt)* returnStmt* '}'
+        '{' (varDecl)* (stmt)* returnStmt '}' #MethodHasReturn
+    | (PUBLIC {$isPublic=true;})? STATIC? VOID name=ID
+        '(' params? ')'
+        '{' (varDecl)* (stmt)* '}' #MethodDoesNotHaveReturn
     ;
 
 
@@ -91,11 +90,7 @@ type locals[boolean isArray=false, boolean isVarArgs=false]
     | name=INT VARARGS {$isVarArgs=true; $isArray=true;} #IntVarargs
     | name=INT #Int
     | name=BOOL #Boolean
-    | name=VOID #Void
-    | name=STRING #String
     | name=ID #ClassType
-    | name=MAIN #Main
-    | name=LENGTH #Len
     ;
 
 // Declaração de retorno
@@ -113,7 +108,6 @@ stmt
     | WHILE '(' expr ')' stmt #WhileStmt                                        // Estrutura de controle while
     | FOR '(' stmt ';' expr ';' expr ')' stmt #ForStmt                          // Estrutura de controle for
     | expr ';' #ExprStmt                                                        // Expressões simples
-    | RETURN expr ';' #ReturnExpr                                           // Instrução de retorno
     ;
 
 // Definição de expressões
@@ -121,11 +115,15 @@ expr
     : expr '[' expr ']' #ArraySubscript                                                  // Indexação de array
     | expr '.' op='length' #Length                                                       // Acesso ao atributo .length
     | expr '.' name=ID '(' (expr (',' expr)*)? ')' #MethodCall                           // Chamada de método
+    | ID '.' name=ID '(' (expr (',' expr)*)? ')' #StaticMethodCall
     | NEW type '[' expr ']' #ArrayDeclaration                                            // Criação de novo array
     | NEW name=ID '(' ')' #NewObject                                                     // Instanciação de objeto
-    | expr op=('*' | '/' | '+' | '-' | '<' | '>' | '<=' | '>=' | '==' | '!=' | '+=' | '-=' | '*=' | '/=' | '&&' | '||' | '%') expr #BinaryOp // Operações binárias
-    | op='!' expr #Negation                                                          // Operação unária (negação)
     | '(' expr ')' #Parentesis                                                           // Parênteses para agrupamento
+    | op='!' expr #Negation                                                          // Operação unária (negação)
+    | expr op=('*' | '/' | '%') expr #BinaryOp // Operações binárias
+    | expr op=('+' | '-') expr #BinaryOp
+    | expr op=('<' | '>' | '<=' | '>=' | '==' | '!=') expr #BinaryOp
+    | expr op=('&&' | '||') expr #BinaryOp
     | '[' expr (',' expr)* ']' #ArrayLiteral                                             // Inicialização de array
     | value=INTEGER #Integer                                                             // Valores inteiros
     | value=TRUE #Bool                                                             // Valores booleanos

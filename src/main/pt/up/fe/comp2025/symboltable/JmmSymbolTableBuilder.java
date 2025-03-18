@@ -8,7 +8,10 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.specs.util.SpecsCheck;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static pt.up.fe.comp2025.ast.Kind.*;
 
@@ -57,11 +60,7 @@ public class JmmSymbolTableBuilder {
         String className = classDecl.get("name");
 
         // Obtém a superclasse, se presente
-        String superClass = classDecl.hasAttribute("super") ? classDecl.get("super") : "UltraSuper";
-
-        // Inicializa a tabela de símbolos
-        JmmSymbolTable symbolTable = new JmmSymbolTable(className);
-        symbolTable.setSuperClass(superClass);
+        String superClass = classDecl.hasAttribute("extendsName") ? classDecl.get("extendsName") : "";
 
         // Preenche a tabela com informações da classe
         List<Symbol> fields = buildFields(classDecl);
@@ -86,13 +85,22 @@ public class JmmSymbolTableBuilder {
      * Obtém os campos (atributos) da classe.
      */
     private List<Symbol> buildFields(JmmNode classDecl) {
-        return classDecl.getChildren("VarDecl").stream().map(varDecl -> {
-            Optional<JmmNode> typeNode = varDecl.getChildren("Type").stream().findFirst();
-            if (typeNode.isEmpty()) {
-                throw new RuntimeException("O nó VarDecl não contém um nó filho 'Type'");
+
+        List<Symbol> symbolList = new ArrayList<>();
+        for (JmmNode varDeclNode : classDecl.getChildren("VarDecl")) {
+            if (varDeclNode.hasAttribute("name")) {
+
+                String varDeclNodeName = varDeclNode.get("name"); // Extrair o nome da variável
+                JmmNode varDeclNodeType = varDeclNode.getChild(0); // Extrair o tipo da variável
+
+                Type type = getType(varDeclNodeType); // Obter um tipo com Type
+                Symbol symbol = new Symbol(type, varDeclNodeName);
+                symbolList.add(symbol);
+
             }
-            return new Symbol(getType(typeNode.get()), varDecl.get("name"));
-        }).toList();
+        }
+
+        return symbolList;
     }
 
     /**
@@ -111,9 +119,13 @@ public class JmmSymbolTableBuilder {
         Map<String, Type> map = new HashMap<>();
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             String methodName = method.get("name");
-            JmmNode returnTypeNode = method.getChildren("Type").stream().findFirst().orElseThrow(() ->
-                    new RuntimeException("Erro: O método '" + methodName + "' não possui um nó de tipo de retorno válido."));
-            map.put(methodName, getType(returnTypeNode));
+
+            Type returnType = new Type("void", false);
+            if (method.getKind().equals(METHOD_HAS_RETURN.toString())) {
+                System.out.println("HERE " + method.getKind());
+                returnType = getType(method.getChildren().getFirst());
+            }
+            map.put(methodName, returnType);
         }
         return map;
     }
