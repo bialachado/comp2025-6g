@@ -170,7 +170,6 @@ public class JmmSymbolTableBuilder {
                     .toList();
             map.put(name, locals);
         }
-        System.out.println("MMMMMMMMMMMMMMMMMM " + map);
         return map;
     }
 

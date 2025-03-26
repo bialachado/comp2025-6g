@@ -72,8 +72,8 @@ methodDecl locals[boolean isPublic=false, boolean isMain=false]
     : (PUBLIC {$isPublic=true;})? STATIC? type name=ID
         '(' params? ')'
         '{' (varDecl)* (stmt)* returnStmt '}' #MethodHasReturn
-    | (PUBLIC {$isPublic=true;})? STATIC? VOID name=ID
-        '(' params? ')'
+    | (PUBLIC {$isPublic=true;})? STATIC VOID name='main' {$isMain=true;}
+        '(' ID ArraySuffix ID ')'
         '{' (varDecl)* (stmt)* '}' #MethodDoesNotHaveReturn
     ;
 
@@ -121,10 +121,10 @@ expr
     | NEW name=ID '(' ')' #NewObject                                                     // Instanciação de objeto
     | '(' expr ')' #Parentheses                                                          // Parênteses para agrupamento
     | op='!' expr #Negation                                                          // Operação unária (negação)
-    | expr op=('*' | '/' | '%') expr #BinaryOp // Operações binárias
-    | expr op=('+' | '-') expr #BinaryOp
-    | expr op=('<' | '>' | '<=' | '>=' | '==' | '!=') expr #BinaryOp
-    | expr op=('&&' | '||') expr #BinaryOp
+    | expr op=('*' | '/' | '%') expr #BinaryExpr // Operações binárias
+    | expr op=('+' | '-') expr #BinaryExpr
+    | expr op=('<' | '>' | '<=' | '>=' | '==' | '!=') expr #BinaryExpr
+    | expr op=('&&' | '||') expr #BinaryExpr
     | '[' expr (',' expr)* ']' #ArrayLiteral                                             // Inicialização de array
     | value=INTEGER #IntegerLiteral                                                            // Valores inteiros
     | value=TRUE #BooleanLiteral                                                            // Valores booleanos

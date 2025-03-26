@@ -1,16 +1,14 @@
 import A;
 
-class IntPlusObject {
+class IntPlusInt {
 
     public static void main(String[] args) {
 
     }
 
-    public int foo() {
-        int a;
-
+    public int foo(int a) {
         a = 2;
 
-        return 10 + a;
+        return 10 * a;
     }
 }

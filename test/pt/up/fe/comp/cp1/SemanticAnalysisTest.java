@@ -34,9 +34,27 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void intPlusInt() {
-        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/IntPlusInt.jmm"));
+    public void intPlusUndeclared() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/IntPlusUndeclared.jmm"));
         TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void intPlusIntLocal() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/IntPlusIntLocal.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void intPlusIntField() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/IntPlusIntField.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void intPlusIntParam() {
+        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/IntPlusIntParam.jmm"));
+        TestUtils.noErrors(result);
     }
 
     @Test

@@ -19,11 +19,15 @@ public class BinaryExpr extends AnalysisVisitor {
     }
 
     private Void visitBinaryExpr(JmmNode binaryExpr, SymbolTable table) {
+        this.typeUtils = new TypeUtils(table);
         var leftSide = binaryExpr.getChild(0);
         var rightSide = binaryExpr.getChild(1);
 
         var leftType = typeUtils.getExprType(leftSide);
         var rightType = typeUtils.getExprType(rightSide);
+
+        System.out.println("LLLLLLLLLLLL " + leftType);
+        System.out.println("RRRRRRRRRRRR " + rightType);
 
         if (!leftType.isArray() && !rightType.isArray() && leftType.equals(rightType)) {
             return null;
