@@ -155,19 +155,41 @@ public class JmmSymbolTableBuilder {
         for (var method : classDecl.getChildren(METHOD_DECL)) {
             String name = method.get("name");
             List<Symbol> locals = method.getChildren(VAR_DECL).stream()
-                    .map(varDecl -> new Symbol(getType(varDecl), varDecl.get("name")))
+                    .map(varDecl -> new Symbol(
+                            getType(varDecl.getChild(0)),
+                            varDecl.get("name")))
                     .toList();
             map.put(name, locals);
         }
+        System.out.println("MMMMMMMMMMMMMMMMMM " + map);
         return map;
     }
+
 
     /**
      * Obtém a informação de tipo de um nó.
      */
     private Type getType(JmmNode node) {
-        String typeName = node.hasAttribute("type") ? node.get("type") : node.get("name");
-        boolean isArray = node.hasAttribute("isArray") && node.get("isArray").equals("true");
+        String kind = node.getKind();
+        String typeName;
+        boolean isArray = false;
+        switch (kind) {
+            case "Int":
+                typeName = "int";
+                break;
+            case "IntArray":
+                typeName = "int";
+                isArray = true;
+                break;
+            case "Boolean":
+                typeName = "boolean";
+                break;
+            case "ClassType":
+                typeName = node.get("name");
+                break;
+            default:
+                typeName = node.hasAttribute("name") ? node.get("name") : kind;
+        }
         return new Type(typeName, isArray);
     }
 }

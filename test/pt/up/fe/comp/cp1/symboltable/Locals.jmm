@@ -1,0 +1,14 @@
+class TestVars {
+    public int calculate() {
+        int num;
+        boolean flag;
+        int[] data;
+        String message;
+
+        while (true) {
+            flag = false;
+        }
+
+        return 42;
+    }
+}

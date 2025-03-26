@@ -5,6 +5,9 @@ import pt.up.fe.comp.TestUtils;
 import pt.up.fe.comp.jmm.analysis.JmmSemanticsResult;
 import pt.up.fe.specs.util.SpecsIo;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.junit.Assert.assertEquals;
 
 /**
@@ -34,6 +37,15 @@ public class SymbolTableTest {
     public void NumImports() {
         var semantics = test("symboltable/Imports.jmm", false);
         assertEquals(2, semantics.getSymbolTable().getImports().size());
+    }
+
+    @Test
+    public void ImportsCorrect() {
+        var semantics = test("symboltable/Imports.jmm", false);
+        List<String> imports = new ArrayList<>();
+        imports.add("io");
+        imports.add("List");
+        assertEquals(imports, semantics.getSymbolTable().getImports());
     }
 
     @Test
@@ -130,5 +142,73 @@ public class SymbolTableTest {
         assertEquals("Parameter 2", "boolean", parameters.get(1).getType().getName());
         assertEquals("Parameter 3", "Parameters", parameters.get(2).getType().getName());
     }
-}
 
+    @Test
+    public void LocalsTypes() {
+        var semantics = test("symboltable/Locals.jmm", false);
+        var locals = semantics.getSymbolTable().getLocalVariables("calculate");
+        assertEquals("Expected 4 local variables", 4, locals.size());
+
+        int intCount = 0;
+        int boolCount = 0;
+        int intArrayCount = 0;
+        int stringCount = 0;
+
+        for (var var : locals) {
+            var type = var.getType();
+            switch (type.getName()) {
+                case "int":
+                    if (type.isArray()) intArrayCount++;
+                    else intCount++;
+                    break;
+                case "boolean":
+                    boolCount++;
+                    break;
+                case "String":
+                    stringCount++;
+                    break;
+            }
+        }
+
+        assertEquals("One int local variable", 1, intCount);
+        assertEquals("One boolean local variable", 1, boolCount);
+        assertEquals("One int array local variable", 1, intArrayCount);
+        assertEquals("One String local variable", 1, stringCount);
+    }
+    
+    @Test
+    public void FieldTypes() {
+        var semantics = test("symboltable/Fields.jmm", false);
+        var fields = semantics.getSymbolTable().getFields();
+
+        assertEquals("Total fields", 6, fields.size());
+
+        int ints = 0, bools = 0, arrays = 0, strings = 0, objs = 0;
+
+        for (var field : fields) {
+            var type = field.getType();
+            switch (type.getName()) {
+                case "int":
+                    if (type.isArray()) arrays++;
+                    else ints++;
+                    break;
+                case "boolean":
+                    bools++;
+                    break;
+                case "String":
+                    strings++;
+                    break;
+                case "alpha":
+                case "beta":
+                    objs++;
+                    break;
+            }
+        }
+
+        assertEquals("int field", 1, ints);
+        assertEquals("boolean field", 1, bools);
+        assertEquals("int[] field", 1, arrays);
+        assertEquals("String field", 1, strings);
+        assertEquals("object fields", 2, objs);
+    }
+}
