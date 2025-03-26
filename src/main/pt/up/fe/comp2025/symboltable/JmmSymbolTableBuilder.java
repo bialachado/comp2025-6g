@@ -76,9 +76,18 @@ public class JmmSymbolTableBuilder {
      * Obtém as declarações de importação da AST.
      */
     private List<String> buildImports(JmmNode root) {
-        return root.getChildren(Kind.IMPORT_DECL).stream()
-                .map(importNode -> importNode.get("name"))
+        List<String> imp = root.getChildren(Kind.IMPORT_DECL).stream()
+                .map(importNode -> {
+                    StringBuilder sb = new StringBuilder(importNode.get("name"));
+                    if (importNode.hasAttribute("values")) {
+                        for (String val : importNode.getObjectAsList("values", String.class)) {
+                            sb.append(".").append(val);
+                        }
+                    }
+                    return sb.toString();
+                })
                 .toList();
+        return imp;
     }
 
     /**

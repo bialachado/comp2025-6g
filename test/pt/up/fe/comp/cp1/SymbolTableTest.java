@@ -143,9 +143,15 @@ public class SymbolTableTest {
         assertEquals("Parameter 3", "Parameters", parameters.get(2).getType().getName());
     }
 
+
+
+    /* ********************************************************
+     * PERSONAL TESTS
+     * ******************************************************** */
+
     @Test
     public void LocalsTypes() {
-        var semantics = test("symboltable/Locals.jmm", false);
+        var semantics = test("symboltableCustom/Locals.jmm", false);
         var locals = semantics.getSymbolTable().getLocalVariables("calculate");
         assertEquals("Expected 4 local variables", 4, locals.size());
 
@@ -175,10 +181,10 @@ public class SymbolTableTest {
         assertEquals("One int array local variable", 1, intArrayCount);
         assertEquals("One String local variable", 1, stringCount);
     }
-    
+
     @Test
     public void FieldTypes() {
-        var semantics = test("symboltable/Fields.jmm", false);
+        var semantics = test("symboltableCustom/Fields.jmm", false);
         var fields = semantics.getSymbolTable().getFields();
 
         assertEquals("Total fields", 6, fields.size());
@@ -211,4 +217,74 @@ public class SymbolTableTest {
         assertEquals("String field", 1, strings);
         assertEquals("object fields", 2, objs);
     }
+
+    @Test
+    public void VoidMethodInfo() {
+        var semantics = test("symboltableCustom/VoidMethod.jmm", false);
+        var st = semantics.getSymbolTable();
+
+        assertEquals(1, st.getMethods().size());
+        assertEquals("Method name mismatch", "doSomething", st.getMethods().get(0));
+        assertEquals("Return type should be void", "void", st.getReturnType("doSomething").getName());
+        assertEquals("Should have one local variable", 1, st.getLocalVariables("doSomething").size());
+    }
+
+    @Test
+    public void DeclaredClassWithoutSuper() {
+        var semantics = test("symboltableCustom/SingleClassNoSuper.jmm", false);
+        var st = semantics.getSymbolTable();
+        assertEquals("Class name should be OnlyClass", "OnlyClass", st.getClassName());
+        assertEquals("Super should be empty", "", st.getSuper());
+    }
+
+    @Test
+    public void ArrayParamMethod() {
+        var semantics = test("symboltableCustom/ArrayParamMethod.jmm", false);
+        var st = semantics.getSymbolTable();
+        var params = st.getParameters("getArray");
+
+        assertEquals("Should have 2 parameters", 2, params.size());
+
+        assertEquals("First param is int[]", "int", params.get(0).getType().getName());
+        assertEquals("First param is array", true, params.get(0).getType().isArray());
+
+        assertEquals("Second param is boolean", "boolean", params.get(1).getType().getName());
+        assertEquals("Second param is not array", false, params.get(1).getType().isArray());
+
+        assertEquals("Return type is int[]", "int", st.getReturnType("getArray").getName());
+        assertEquals("Return type is array", true, st.getReturnType("getArray").isArray());
+    }
+
+    @Test
+    public void LocalVariableWithCustomType() {
+        var semantics = test("symboltableCustom/ObjectLocals.jmm", false);
+        var locals = semantics.getSymbolTable().getLocalVariables("create");
+
+        assertEquals(1, locals.size());
+        var type = locals.get(0).getType();
+        assertEquals("Variable type should be Type", "Type", type.getName());
+        assertEquals("Variable should not be array", false, type.isArray());
+
+        var imports = semantics.getSymbolTable().getImports();
+        assertEquals("Should contain one import", 1, imports.size());
+        assertEquals("Import should be custom.Type", "custom.Type", imports.get(0));
+    }
+
+    @Test
+    public void ReservedNamesAsIdentifiers() {
+        var semantics = test("symboltableCustom/ReservedWords.jmm", false);
+        var st = semantics.getSymbolTable();
+
+        assertEquals("Method name", "length", st.getMethods().get(0));
+        assertEquals("Return type", "int", st.getReturnType("length").getName());
+
+        var params = st.getParameters("length");
+        assertEquals(1, params.size());
+        assertEquals("Parameter name should be length", "length", params.get(0).getName());
+
+        var locals = st.getLocalVariables("length");
+        assertEquals("Should have one local variable", 1, locals.size());
+        assertEquals("Local var name should be newVar", "newVar", locals.get(0).getName());
+    }
+
 }

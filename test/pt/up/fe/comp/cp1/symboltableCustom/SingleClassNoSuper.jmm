@@ -1,0 +1,3 @@
+class OnlyClass {
+    public void methodA() { }
+}

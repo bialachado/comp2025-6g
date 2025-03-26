@@ -1,0 +1,5 @@
+class ArrayTest {
+    public int[] getArray(int[] arr, boolean flag) {
+        return arr;
+    }
+}

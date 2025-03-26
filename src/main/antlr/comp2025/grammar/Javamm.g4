@@ -18,7 +18,6 @@ ELSE : 'else';
 ELSEIF : 'else if';
 WHILE : 'while';
 FOR : 'for';
-LENGTH : 'length';
 NEW : 'new';
 TRUE : 'true';
 FALSE : 'false';
@@ -113,7 +112,7 @@ stmt
 // Definição de expressões
 expr
     : expr '[' expr ']' #ArraySubscript                                                  // Indexação de array
-    | expr '.' op='length' #Length                                                       // Acesso ao atributo .length
+    | expr '.' op=ID #Length                                                       // Acesso ao atributo .length
     | expr '.' name=ID '(' (expr (',' expr)*)? ')' #MethodCall                           // Chamada de método
     | ID '.' name=ID '(' (expr (',' expr)*)? ')' #StaticMethodCall
     | NEW type '[' expr ']' #ArrayDeclaration                                            // Criação de novo array
