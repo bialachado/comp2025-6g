@@ -13,6 +13,11 @@ import java.util.List;
  * This enum allows handling nodes in a safer and more flexible way
  * than using raw strings with the names of the nodes.
  */
+
+/**
+ * Mudar para por types específicos
+ *
+ */
 public enum Kind {
     PROGRAM,         // Root node of the AST (represents the program)
     IMPORT_DECL,     // Represents an import statement
@@ -30,6 +35,7 @@ public enum Kind {
     BINARY_EXPR,     // Binary expressions (e.g., a + b, a < b)
     INTEGER_LITERAL, // Integer literal (e.g., 42)
     VAR_REF_EXPR,    // Variable reference expression (e.g., x)
+    ARRAYS_SUBSCRIPT, // Array subscript expression (e.g., arr[0])
     METHOD_HAS_RETURN,
     METHOD_DOES_NOT_HAVE_RETURN;
 
