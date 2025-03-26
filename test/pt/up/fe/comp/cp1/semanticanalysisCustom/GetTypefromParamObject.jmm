@@ -1,0 +1,11 @@
+import A;
+import B;
+
+class C {
+
+    public A foo(A a) {
+        a = new A();
+
+        return a;
+    }
+}

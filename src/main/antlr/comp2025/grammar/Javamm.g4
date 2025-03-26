@@ -59,9 +59,7 @@ params
 
 // Definição de um parâmetro
 param
-    : type paramName=ID
-    | type ArraySuffix paramName=ID                     // Parâmetro de array
-    | type VARARGS paramName=ID                         // Parâmetro variádico
+    : type paramName=ID                     // Parâmetro variádico
     ;
 
 // Declaração de variáveis
@@ -97,12 +95,16 @@ returnStmt
     : RETURN expr ';'
     ;
 
+id
+    : name=ID #Identifier
+    ;
+
 // Definição de instruções (statements)
 stmt
     : '{' (stmt)* '}' #Brackets                                                 // Bloco de código
     | varDecl #VarDeclStmt                                                      // Declaração de variável
-    | var=ID '=' expr ';' #Assigment                                            // Atribuição de variável
-    | var=ID '[' expr ']' '=' expr ';' #ArrayAssign                             // Atribuição em arrays
+    | id '=' expr ';' #Assigmnent                                            // Atribuição de variável
+    | id '[' expr ']' '=' expr ';' #ArrayAssign                             // Atribuição em arrays
     | IF '(' expr ')' stmt (ELSEIF '(' expr ')' stmt)* (ELSE stmt)? #IfStmt     // Estrutura de controle if-else
     | WHILE '(' expr ')' stmt #WhileStmt                                        // Estrutura de controle while
     | FOR '(' stmt ';' expr ';' expr ')' stmt #ForStmt                          // Estrutura de controle for
@@ -112,21 +114,21 @@ stmt
 // Definição de expressões
 expr
     : expr '[' expr ']' #ArraySubscript                                                  // Indexação de array
-    | expr '.' op=ID #Length                                                       // Acesso ao atributo .length
-    | expr '.' name=ID '(' (expr (',' expr)*)? ')' #MethodCall                           // Chamada de método
+    | expr '.' name=ID #FuncExpr                                                       // Acesso ao atributo .length
+    | expr '.' name=ID '(' (expr (',' expr)*)? ')' #FuncExpr                           // Chamada de método
     | ID '.' name=ID '(' (expr (',' expr)*)? ')' #StaticMethodCall
-    | NEW type '[' expr ']' #ArrayDeclaration                                            // Criação de novo array
+    | NEW INT '[' expr ']' #ArrayDeclaration                                            // Criação de novo array
     | NEW name=ID '(' ')' #NewObject                                                     // Instanciação de objeto
-    | '(' expr ')' #Parentesis                                                           // Parênteses para agrupamento
+    | '(' expr ')' #Parentheses                                                          // Parênteses para agrupamento
     | op='!' expr #Negation                                                          // Operação unária (negação)
     | expr op=('*' | '/' | '%') expr #BinaryOp // Operações binárias
     | expr op=('+' | '-') expr #BinaryOp
     | expr op=('<' | '>' | '<=' | '>=' | '==' | '!=') expr #BinaryOp
     | expr op=('&&' | '||') expr #BinaryOp
     | '[' expr (',' expr)* ']' #ArrayLiteral                                             // Inicialização de array
-    | value=INTEGER #Integer                                                             // Valores inteiros
-    | value=TRUE #Bool                                                             // Valores booleanos
-    | value=FALSE #Bool
-    | value=ID #Identifier                                                                // Identificadores
-    | value=THIS #Object                                                                  // Referência a this
+    | value=INTEGER #IntegerLiteral                                                            // Valores inteiros
+    | value=TRUE #BooleanLiteral                                                            // Valores booleanos
+    | value=FALSE #BooleanLiteral
+    | name=ID #VarRefExpr                                                                // Identificadores
+    | name=THIS #Object                                                                  // Referência a this
     ;
