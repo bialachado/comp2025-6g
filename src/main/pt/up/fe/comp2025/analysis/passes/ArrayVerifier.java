@@ -78,12 +78,28 @@ public class ArrayVerifier extends AnalysisVisitor {
 
         System.out.println("Array Subscript---------\n");
 
+        JmmNode declaredArray = arrayAccess.getChild(0);
         JmmNode arrayExpr = arrayAccess.getChild(1);
-        Type arrayType = new TypeUtils(table).getExprType(arrayExpr);
 
+        TypeUtils typeUtils = new TypeUtils(table);
+
+        Type arrayType = typeUtils.getExprType(arrayExpr);
+        Type declaredType = typeUtils.getExprType(declaredArray);
         if (!Objects.equals(arrayType.getName(), "int")) {
             var message = String.format(
                     "Array access '%s' is not an expression of type integer.", arrayAccess
+            );
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    arrayAccess.getLine(),
+                    arrayAccess.getColumn(),
+                    message,
+                    null)
+            );
+        }
+        else if (!declaredType.isArray()) {
+            var message = String.format(
+                    "Array access '%s' is not an array.", arrayAccess
             );
             addReport(Report.newError(
                     Stage.SEMANTIC,
