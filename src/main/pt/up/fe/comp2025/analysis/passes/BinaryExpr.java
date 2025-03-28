@@ -4,11 +4,11 @@ import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.report.Report;
+import pt.up.fe.comp.jmm.report.ReportType;
 import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
-
 
 public class BinaryExpr extends AnalysisVisitor {
 
@@ -18,11 +18,14 @@ public class BinaryExpr extends AnalysisVisitor {
     }
 
     private Void visitBinaryExpr(JmmNode binaryExpr, SymbolTable table) {
-        TypeUtils typeUtils = new TypeUtils(table);
 
+        this.typeUtils = new TypeUtils(table);
+
+        // Obter os lados da expressão
         var leftSide = binaryExpr.getChild(0);
         var rightSide = binaryExpr.getChild(1);
 
+        // Obter os tipos de cada lado
         var leftType = typeUtils.getExprType(leftSide);
         var rightType = typeUtils.getExprType(rightSide);
 
@@ -80,6 +83,5 @@ public class BinaryExpr extends AnalysisVisitor {
                 null
         ));
     }
-
 
 }
