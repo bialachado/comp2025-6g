@@ -101,6 +101,7 @@ id
 
 // Definição de instruções (statements)
 stmt
+
     : '{' (stmt)* '}'                                                           #Brackets                               // Bloco de código
     | varDecl                                                                   #VarDeclStmt                            // Declaração de variável
     | id '=' expr ';'                                                           #Assigmnent                             // Atribuição de variável
@@ -131,4 +132,5 @@ expr
     | value=FALSE                                                                #BooleanLiteral
     | name=ID                                                                    #VarRefExpr                            // Identificadores
     | name=THIS                                                                  #Object                                // Referência a this
+
     ;
