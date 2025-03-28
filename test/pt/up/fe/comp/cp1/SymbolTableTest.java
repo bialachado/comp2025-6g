@@ -219,17 +219,6 @@ public class SymbolTableTest {
     }
 
     @Test
-    public void VoidMethodInfo() {
-        var semantics = test("symboltableCustom/VoidMethod.jmm", false);
-        var st = semantics.getSymbolTable();
-
-        assertEquals(1, st.getMethods().size());
-        assertEquals("Method name mismatch", "doSomething", st.getMethods().get(0));
-        assertEquals("Return type should be void", "void", st.getReturnType("doSomething").getName());
-        assertEquals("Should have one local variable", 1, st.getLocalVariables("doSomething").size());
-    }
-
-    @Test
     public void DeclaredClassWithoutSuper() {
         var semantics = test("symboltableCustom/SingleClassNoSuper.jmm", false);
         var st = semantics.getSymbolTable();

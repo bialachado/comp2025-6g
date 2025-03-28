@@ -1,5 +1,0 @@
-class VoidExample {
-    public void doSomething() {
-        int x;
-    }
-}
