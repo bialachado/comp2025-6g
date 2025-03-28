@@ -27,8 +27,10 @@ public class ArrayVerifier extends AnalysisVisitor {
     public void buildVisitor() {
 
         //addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
+        addVisit(Kind.ASSIGMNENT, this::verifyAssignment);
         addVisit(Kind.ARRAY_SUBSCRIPT, this::ArrayAccess);
         addVisit(Kind.ARRAY_LITERAL, this::verifyTypeArray);
+
     }
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
@@ -36,7 +38,12 @@ public class ArrayVerifier extends AnalysisVisitor {
         return null;
     }
 
+
+
     private Void verifyTypeArray(JmmNode node, SymbolTable table) {
+
+        System.out.println("Types of the Array ---------\n");
+
         List<JmmNode> elements= node.getChildren();
 
         if(elements.isEmpty()){
@@ -64,34 +71,7 @@ public class ArrayVerifier extends AnalysisVisitor {
         return null;
     }
 
-    private Void visitArraySubscript(JmmNode arraySubscript, SymbolTable table) {
 
-
-
-        if (!table.getLocalVariables(currentMethod)
-                .stream()
-                .filter(var -> var.getName().equals(arraySubscript.getChild(0).get("value")))
-                .map(var -> var.getType().isArray())  // Ensure `map` is used correctly
-                .findFirst()
-                .orElse(false)) {
-
-
-
-
-            var message = String.format("Variable %s not an array.", arraySubscript);
-            addReport(Report.newError(
-                    Stage.SEMANTIC,
-                    arraySubscript.getLine(),
-                    arraySubscript.getColumn(),
-                    message,
-                    null)
-            );
-
-            return null;
-        }
-
-        return null;
-    }
 
     private Void ArrayAccess(JmmNode arrayAccess, SymbolTable table) {
 
@@ -115,8 +95,37 @@ public class ArrayVerifier extends AnalysisVisitor {
         }
 
             return null;
-        }
     }
+
+
+
+
+    private Void verifyAssignment(JmmNode assignment, SymbolTable table){
+
+        System.out.println("Assignment---------\n");
+        JmmNode leftSide = assignment.getChild(0);
+        JmmNode rightSide = assignment.getChild(1);
+
+        TypeUtils typeUtils = new TypeUtils(table);
+        Type leftType = typeUtils.getExprType(leftSide);
+        Type rightType = typeUtils.getExprType(rightSide);
+
+        if(!leftType.getName().equals(rightType.getName()) || leftType.isArray() != rightType.isArray()){
+            var message = String.format(
+                    "'%s' does not have the same type as '%s'.", leftType.getName(), rightType.getName()
+            );
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    assignment.getLine(),
+                    assignment.getColumn(),
+                    message,
+                    null)
+            );
+        }
+
+        return null;
+    }
+}
 
 
 

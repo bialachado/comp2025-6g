@@ -74,7 +74,7 @@ public class TypeUtils {
             case INTEGER_LITERAL, ARRAY_SUBSCRIPT -> new Type("int", false);
             case BOOLEAN_LITERAL, NEGATION -> new Type("boolean", true);
             case OBJECT -> new Type(table.getClassName(), false);
-            case PARENTHESES, ASSIGNMENT -> getExprType(expr.getChild(0));
+            case PARENTHESES, ASSIGMNENT -> getExprType(expr.getChild(0));
             default -> throw new UnsupportedOperationException("Can't compute type for expression kind '" + kind + "'");
         };
     }

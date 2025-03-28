@@ -36,7 +36,7 @@ public enum Kind {
     INTEGER_LITERAL, // Integer literal (e.g., 42)
     BOOLEAN_LITERAL,
     VAR_REF_EXPR,    // Variable reference expression (e.g., x)
-    ASSIGNMENT,
+    ASSIGMNENT,
     ARRAY_ASSIGN,
     FUNC_EXPR,
     NEW_OBJECT,
