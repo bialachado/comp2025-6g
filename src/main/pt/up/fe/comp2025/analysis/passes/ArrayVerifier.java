@@ -11,6 +11,7 @@ import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
 import java.util.List;
+import java.util.Objects;
 
 /*
  * Array cannot be used in arithmetic operations (e.g. array1 + array2 is an error)
@@ -26,8 +27,7 @@ public class ArrayVerifier extends AnalysisVisitor {
     public void buildVisitor() {
 
         addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
-        addVisit("ArraySubscript", this::visitArraySubscript);
-        addVisit(Kind.EXPR, this::visitArrayAccess);
+        addVisit("arraySubscript", this::ArrayAccess);
     }
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
@@ -37,6 +37,7 @@ public class ArrayVerifier extends AnalysisVisitor {
 
 
     private Void visitArraySubscript(JmmNode arraySubscript, SymbolTable table) {
+
 
 
         if (!table.getLocalVariables(currentMethod)
@@ -64,21 +65,30 @@ public class ArrayVerifier extends AnalysisVisitor {
         return null;
     }
 
-    private Void visitArrayAccess(JmmNode arrayAccess, SymbolTable table) {
-        
-        if (arrayAccess.getNumChildren() != 2) return null; // Nós mal formados
+    private Void ArrayAccess(JmmNode arrayAccess, SymbolTable table) {
 
-        JmmNode left = arrayAccess.getChild(1);
-        JmmNode right =arrayAccess.getChild(2);
-        TypeUtils typeUtils = new  TypeUtils(table);
-        Type leftType = typeUtils.getExprType(left);
-        Type rightType = typeUtils.getExprType(right);
 
-        if (leftType.isArray()|| rightType.isArray()) {
-            addReport(newError(right, "Array cannot be used in arithmetic operations."));
+        System.out.println("Array Subscript---------\n");
+
+        JmmNode arrayExpr = arrayAccess.getChild(1);
+        Type arrayType = new TypeUtils(table).getExprType(arrayExpr);
+
+        if (!Objects.equals(arrayType.getName(), "int")) {
+            var message = String.format(
+                    "Array access '%s' is not an expression of type integer.", arrayAccess
+            );
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    arrayAccess.getLine(),
+                    arrayAccess.getColumn(),
+                    message,
+                    null)
+            );
         }
-        return null;
+
+            return null;
+        }
     }
-}
+
 
 

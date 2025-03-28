@@ -101,34 +101,34 @@ id
 
 // Definição de instruções (statements)
 stmt
-    : '{' (stmt)* '}' #Brackets                                                 // Bloco de código
-    | varDecl #VarDeclStmt                                                      // Declaração de variável
-    | id '=' expr ';' #Assigmnent                                            // Atribuição de variável
-    | id '[' expr ']' '=' expr ';' #ArrayAssign                             // Atribuição em arrays
-    | IF '(' expr ')' stmt (ELSEIF '(' expr ')' stmt)* (ELSE stmt)? #IfStmt     // Estrutura de controle if-else
-    | WHILE '(' expr ')' stmt #WhileStmt                                        // Estrutura de controle while
-    | FOR '(' stmt ';' expr ';' expr ')' stmt #ForStmt                          // Estrutura de controle for
-    | expr ';' #ExprStmt                                                        // Expressões simples
+    : '{' (stmt)* '}'                                                           #Brackets                               // Bloco de código
+    | varDecl                                                                   #VarDeclStmt                            // Declaração de variável
+    | id '=' expr ';'                                                           #Assigmnent                             // Atribuição de variável
+    | id '[' expr ']' '=' expr ';'                                              #ArrayAssign                            // Atribuição em arrays
+    | IF '(' expr ')' stmt (ELSEIF '(' expr ')' stmt)* (ELSE stmt)?             #IfStmt                                 // Estrutura de controle if-else
+    | WHILE '(' expr ')' stmt                                                   #WhileStmt                              // Estrutura de controle while
+    | FOR '(' stmt ';' expr ';' expr ')' stmt                                   #ForStmt                                // Estrutura de controle for
+    | expr ';'                                                                  #ExprStmt                               // Expressões simples
     ;
 
 // Definição de expressões
 expr
-    : expr '[' expr ']' #ArraySubscript                                                  // Indexação de array
-    | expr '.' name=ID #FuncExpr                                                       // Acesso ao atributo .length
-    | expr '.' name=ID '(' (expr (',' expr)*)? ')' #FuncExpr                           // Chamada de método
-    | ID '.' name=ID '(' (expr (',' expr)*)? ')' #StaticMethodCall
-    | NEW INT '[' expr ']' #ArrayDeclaration                                            // Criação de novo array
-    | NEW name=ID '(' ')' #NewObject                                                     // Instanciação de objeto
-    | '(' expr ')' #Parentheses                                                          // Parênteses para agrupamento
-    | op='!' expr #Negation                                                          // Operação unária (negação)
-    | expr op=('*' | '/' | '%') expr #BinaryExpr // Operações binárias
-    | expr op=('+' | '-') expr #BinaryExpr
-    | expr op=('<' | '>' | '<=' | '>=' | '==' | '!=') expr #BinaryExpr
-    | expr op=('&&' | '||') expr #BinaryExpr
-    | '[' expr (',' expr)* ']' #ArrayLiteral                                             // Inicialização de array
-    | value=INTEGER #IntegerLiteral                                                            // Valores inteiros
-    | value=TRUE #BooleanLiteral                                                            // Valores booleanos
-    | value=FALSE #BooleanLiteral
-    | name=ID #VarRefExpr                                                                // Identificadores
-    | name=THIS #Object                                                                  // Referência a this
+    : expr '[' expr ']'                                                          #ArraySubscript                        // Indexação de array
+    | expr '.' name=ID                                                           #FuncExpr                              // Acesso ao atributo .length
+    | expr '.' name=ID '(' (expr (',' expr)*)? ')'                               #FuncExpr                              // Chamada de método
+    | ID '.' name=ID '(' (expr (',' expr)*)? ')'                                 #StaticMethodCall
+    | NEW INT '[' expr ']'                                                       #ArrayDeclaration                      // Criação de novo array
+    | NEW name=ID '(' ')'                                                        #NewObject                             // Instanciação de objeto
+    | '(' expr ')'                                                               #Parentheses                           // Parênteses para agrupamento
+    | op='!' expr                                                                #Negation                              // Operação unária (negação)
+    | expr op=('*' | '/' | '%') expr                                             #BinaryExpr                            // Operações binárias
+    | expr op=('+' | '-') expr                                                   #BinaryExpr
+    | expr op=('<' | '>' | '<=' | '>=' | '==' | '!=') expr                       #BinaryExpr
+    | expr op=('&&' | '||') expr                                                 #BinaryExpr
+    | '[' expr (',' expr)* ']'                                                   #ArrayLiteral                          // Inicialização de array
+    | value=INTEGER                                                              #IntegerLiteral                        // Valores inteiros
+    | value=TRUE                                                                 #BooleanLiteral                        // Valores booleanos
+    | value=FALSE                                                                #BooleanLiteral
+    | name=ID                                                                    #VarRefExpr                            // Identificadores
+    | name=THIS                                                                  #Object                                // Referência a this
     ;
