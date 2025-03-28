@@ -1,6 +1,7 @@
 package pt.up.fe.comp2025.analysis.passes;
 
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
+import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp.jmm.report.Stage;
@@ -11,39 +12,73 @@ import pt.up.fe.comp2025.ast.TypeUtils;
 
 public class BinaryExpr extends AnalysisVisitor {
 
-    private TypeUtils typeUtils;
-
     @Override
     public void buildVisitor() {
         addVisit(Kind.BINARY_EXPR, this::visitBinaryExpr);
     }
 
     private Void visitBinaryExpr(JmmNode binaryExpr, SymbolTable table) {
-        this.typeUtils = new TypeUtils(table);
+        TypeUtils typeUtils = new TypeUtils(table);
+
         var leftSide = binaryExpr.getChild(0);
         var rightSide = binaryExpr.getChild(1);
 
         var leftType = typeUtils.getExprType(leftSide);
         var rightType = typeUtils.getExprType(rightSide);
 
-        System.out.println("LLLLLLLLLLLL " + leftType);
-        System.out.println("RRRRRRRRRRRR " + rightType);
-
-        if (!leftType.isArray() && !rightType.isArray() && leftType.equals(rightType)) {
+        if (leftType == null || rightType == null) {
+            var message = String.format("Could not resolve type(s) in binary expression. Left: %s, Right: %s",
+                    leftType, rightType);
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    binaryExpr.getLine(),
+                    binaryExpr.getColumn(),
+                    message,
+                    null));
             return null;
         }
 
-        // Create error report
-        var message = String.format("Variable '%s' does not exist.", binaryExpr);
-        addReport(Report.newError(
-                Stage.SEMANTIC,
-                binaryExpr.getLine(),
-                binaryExpr.getColumn(),
-                message,
-                null)
-        );
+        var op = binaryExpr.get("op");
+
+        // Validação por operador
+        switch (op) {
+            case "+", "-", "*", "/", "<", ">", "<=", ">=" -> {
+                if (!leftType.equals(TypeUtils.newIntType()) || !rightType.equals(TypeUtils.newIntType())) {
+                    reportTypeMismatch(binaryExpr, leftType, rightType, op);
+                }
+            }
+            case "==", "!=" -> {
+                if (!leftType.equals(rightType)) {
+                    reportTypeMismatch(binaryExpr, leftType, rightType, op);
+                }
+            }
+            case "&&", "||" -> {
+                if (!leftType.equals(TypeUtils.newBooleanType()) || !rightType.equals(TypeUtils.newBooleanType())) {
+                    reportTypeMismatch(binaryExpr, leftType, rightType, op);
+                }
+            }
+            default -> addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    binaryExpr.getLine(),
+                    binaryExpr.getColumn(),
+                    "Unsupported binary operator: " + op,
+                    null));
+        }
 
         return null;
+    }
+
+    private void reportTypeMismatch(JmmNode node, Type left, Type right, String op) {
+        var msg = String.format(
+                "Invalid types for operator '%s'. Left: %s, Right: %s",
+                op, left, right);
+        addReport(Report.newError(
+                Stage.SEMANTIC,
+                node.getLine(),
+                node.getColumn(),
+                msg,
+                null
+        ));
     }
 
 

@@ -47,6 +47,8 @@ public enum Kind {
     OBJECT,
     PARENTHESES,
     IDENTIFIER,
+    WHILE_STMT,
+    IF_STMT,
     METHOD_HAS_RETURN,
     METHOD_DOES_NOT_HAVE_RETURN;
 

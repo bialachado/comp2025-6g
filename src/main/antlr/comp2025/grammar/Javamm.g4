@@ -105,9 +105,8 @@ stmt
     | varDecl #VarDeclStmt                                                      // Declaração de variável
     | id '=' expr ';' #Assigmnent                                            // Atribuição de variável
     | id '[' expr ']' '=' expr ';' #ArrayAssign                             // Atribuição em arrays
-    | IF '(' expr ')' stmt (ELSEIF '(' expr ')' stmt)* (ELSE stmt)? #IfStmt     // Estrutura de controle if-else
+    | IF '(' expr ')' stmt (ELSE stmt)? #IfStmt                               // Estrutura de controle if-else
     | WHILE '(' expr ')' stmt #WhileStmt                                        // Estrutura de controle while
-    | FOR '(' stmt ';' expr ';' expr ')' stmt #ForStmt                          // Estrutura de controle for
     | expr ';' #ExprStmt                                                        // Expressões simples
     ;
 
@@ -121,7 +120,7 @@ expr
     | NEW name=ID '(' ')' #NewObject                                                     // Instanciação de objeto
     | '(' expr ')' #Parentheses                                                          // Parênteses para agrupamento
     | op='!' expr #Negation                                                          // Operação unária (negação)
-    | expr op=('*' | '/' | '%') expr #BinaryExpr // Operações binárias
+    | expr op=('*' | '/') expr #BinaryExpr // Operações binárias
     | expr op=('+' | '-') expr #BinaryExpr
     | expr op=('<' | '>' | '<=' | '>=' | '==' | '!=') expr #BinaryExpr
     | expr op=('&&' | '||') expr #BinaryExpr
