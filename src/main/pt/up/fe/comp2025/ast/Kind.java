@@ -49,7 +49,8 @@ public enum Kind {
     IDENTIFIER,
     METHOD_HAS_RETURN,
     METHOD_DOES_NOT_HAVE_RETURN,
-    WHILE_STMT;
+    WHILE_STMT,
+    IF_STMT;
 
     private final String name;
 

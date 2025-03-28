@@ -28,7 +28,7 @@ public class Conditions extends AnalysisVisitor {
 
         //addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
         addVisit(Kind.WHILE_STMT, this::verifyStatement);
-
+        addVisit(Kind.IF_STMT, this::verifyIfStatement);
     }
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
@@ -64,7 +64,47 @@ public class Conditions extends AnalysisVisitor {
 
     }
 
+    private Void verifyIfStatement(JmmNode ifNode, SymbolTable table) {
 
+        System.out.println("If Statement---------\n");
+
+        TypeUtils typeUtils = new TypeUtils(table);
+
+        JmmNode condition = ifNode.getChild(0);
+
+       checkBooleanCondition(condition, ifNode, typeUtils);
+
+        for(int i=1; i<ifNode.getChildren().size(); i++){
+            JmmNode child = ifNode.getChild(i);
+            if(child.getKind().equals("ELSE")){
+                JmmNode elseNode = child.getChild(0);
+                for(int j=0; j<elseNode.getChildren().size(); j++){
+                    JmmNode elseChild = elseNode.getChild(j);
+                    if(elseChild.getKind().equals(Kind.IF_STMT)){
+                        verifyIfStatement(elseChild, table);
+                    }
+                }
+            }
+        }
+        return null;
+
+    }
+
+    private void checkBooleanCondition(JmmNode condition, JmmNode node, TypeUtils typeUtils) {
+        Type conditionType = typeUtils.getExprType(condition);
+        if (!conditionType.getName().equals("boolean")) {
+            var message = String.format(
+                    "'%s' is not a boolean.", conditionType.getName()
+            );
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    node.getLine(),
+                    node.getColumn(),
+                    message,
+                    null)
+            );
+        }
+    }
 
 
 }
