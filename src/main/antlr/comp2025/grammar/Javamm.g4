@@ -18,7 +18,6 @@ ELSE : 'else';
 ELSEIF : 'else if';
 WHILE : 'while';
 FOR : 'for';
-LENGTH : 'length';
 NEW : 'new';
 TRUE : 'true';
 FALSE : 'false';
@@ -60,9 +59,7 @@ params
 
 // Definição de um parâmetro
 param
-    : type paramName=ID
-    | type ArraySuffix paramName=ID                     // Parâmetro de array
-    | type VARARGS paramName=ID                         // Parâmetro variádico
+    : type paramName=ID                     // Parâmetro variádico
     ;
 
 // Declaração de variáveis
@@ -74,10 +71,10 @@ varDecl
 methodDecl locals[boolean isPublic=false, boolean isMain=false]
     : (PUBLIC {$isPublic=true;})? STATIC? type name=ID
         '(' params? ')'
-        '{' (varDecl)* (stmt)* returnStmt '}'                    #MethodHasReturn
-    | (PUBLIC {$isPublic=true;})? STATIC? VOID name=ID
-        '(' params? ')'
-        '{' (varDecl)* (stmt)* '}'                               #MethodDoesNotHaveReturn
+        '{' (varDecl)* (stmt)* returnStmt '}' #MethodHasReturn
+    | (PUBLIC {$isPublic=true;})? STATIC VOID name='main' {$isMain=true;}
+        '(' ID ArraySuffix ID ')'
+        '{' (varDecl)* (stmt)* '}' #MethodDoesNotHaveReturn
     ;
 
 
@@ -98,36 +95,40 @@ returnStmt
     : RETURN expr ';'
     ;
 
+id
+    : name=ID #Identifier
+    ;
+
 // Definição de instruções (statements)
 stmt
-    : '{' (stmt)* '}'                                                  #Brackets        // Bloco de código
-    | varDecl                                                          #VarDeclStmt     // Declaração de variável
-    | var=ID '=' expr ';'                                              #Assigment       // Atribuição de variável
-    | var=ID '[' expr ']' '=' expr ';'                                 #ArrayAssign     // Atribuição em arrays
-    | IF '(' expr ')' stmt (ELSEIF '(' expr ')' stmt)* (ELSE stmt)?    #IfStmt          // Estrutura de controle if-else
-    | WHILE '(' expr ')' stmt                                          #WhileStmt       // Estrutura de controle while
-    | FOR '(' stmt ';' expr ';' expr ')' stmt                          #ForStmt         // Estrutura de controle for
-    | expr ';'                                                         #ExprStmt        // Expressões simples
+    : '{' (stmt)* '}' #Brackets                                                 // Bloco de código
+    | varDecl #VarDeclStmt                                                      // Declaração de variável
+    | id '=' expr ';' #Assigmnent                                            // Atribuição de variável
+    | id '[' expr ']' '=' expr ';' #ArrayAssign                             // Atribuição em arrays
+    | IF '(' expr ')' stmt (ELSEIF '(' expr ')' stmt)* (ELSE stmt)? #IfStmt     // Estrutura de controle if-else
+    | WHILE '(' expr ')' stmt #WhileStmt                                        // Estrutura de controle while
+    | FOR '(' stmt ';' expr ';' expr ')' stmt #ForStmt                          // Estrutura de controle for
+    | expr ';' #ExprStmt                                                        // Expressões simples
     ;
 
 // Definição de expressões
 expr
-    : expr '[' expr ']'                                                 #ArraySubscript     // Indexação de array
-    | expr '.' op='length'                                              #Length             // Acesso ao atributo .length
-    | expr '.' name=ID '(' (expr (',' expr)*)? ')'                      #MethodCall         // Chamada de método
-    | ID '.' name=ID '(' (expr (',' expr)*)? ')'                        #StaticMethodCall
-    | NEW type '[' expr ']'                                             #ArrayDeclaration   // Criação de novo array
-    | NEW name=ID '(' ')'                                               #NewObject          // Instanciação de objeto
-    | '(' expr ')'                                                      #Parentesis         // Parênteses para agrupamento
-    | op='!' expr                                                       #Negation           // Operação unária (negação)
-    | expr op=('*' | '/' | '%') expr                                    #BinaryOpn          // Operações binárias
-    | expr op=('+' | '-') expr                                          #BinaryOp
-    | expr op=('<' | '>' | '<=' | '>=' | '==' | '!=') expr              #BinaryOp
-    | expr op=('&&' | '||') expr                                        #BinaryOp
-    | '[' expr (',' expr)* ']'                                          #ArrayLiteral       // Inicialização de array
-    | value=INTEGER                                                     #Integer            // Valores inteiros
-    | value=TRUE                                                        #Bool               // Valores booleanos
-    | value=FALSE                                                       #Bool
-    | value=ID                                                          #Identifier         // Identificadores
-    | value=THIS                                                        #Object             // Referência a this
+    : expr '[' expr ']' #ArraySubscript                                                  // Indexação de array
+    | expr '.' name=ID #FuncExpr                                                       // Acesso ao atributo .length
+    | expr '.' name=ID '(' (expr (',' expr)*)? ')' #FuncExpr                           // Chamada de método
+    | ID '.' name=ID '(' (expr (',' expr)*)? ')' #StaticMethodCall
+    | NEW INT '[' expr ']' #ArrayDeclaration                                            // Criação de novo array
+    | NEW name=ID '(' ')' #NewObject                                                     // Instanciação de objeto
+    | '(' expr ')' #Parentheses                                                          // Parênteses para agrupamento
+    | op='!' expr #Negation                                                          // Operação unária (negação)
+    | expr op=('*' | '/' | '%') expr #BinaryExpr // Operações binárias
+    | expr op=('+' | '-') expr #BinaryExpr
+    | expr op=('<' | '>' | '<=' | '>=' | '==' | '!=') expr #BinaryExpr
+    | expr op=('&&' | '||') expr #BinaryExpr
+    | '[' expr (',' expr)* ']' #ArrayLiteral                                             // Inicialização de array
+    | value=INTEGER #IntegerLiteral                                                            // Valores inteiros
+    | value=TRUE #BooleanLiteral                                                            // Valores booleanos
+    | value=FALSE #BooleanLiteral
+    | name=ID #VarRefExpr                                                                // Identificadores
+    | name=THIS #Object                                                                  // Referência a this
     ;

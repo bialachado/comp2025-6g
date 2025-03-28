@@ -1,0 +1,5 @@
+class OnlyClass {
+    public int methodA() {
+        return 2;
+    }
+}

@@ -1,0 +1,8 @@
+import custom.Type;
+
+class MyClass {
+    public Type create() {
+        Type t;
+        return t;
+    }
+}

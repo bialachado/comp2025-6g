@@ -1,14 +1,9 @@
 package pt.up.fe.comp2025.ast;
 
-import pt.up.fe.comp.jmm.analysis.table.Symbol;
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
 import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
-
-import java.util.List;
-
-import static pt.up.fe.comp2025.ast.Kind.INTEGER_LITERAL;
 
 /**
  * Classe utilitária para lidar com tipos na AST.
@@ -17,7 +12,6 @@ public class TypeUtils {
 
 
     private final JmmSymbolTable table;
-
 
     public TypeUtils(SymbolTable table) {
         this.table = (JmmSymbolTable) table;
@@ -68,30 +62,21 @@ public class TypeUtils {
 
     //nota ainda não percebi como fazer a parte para o bool e para a string pq n exitem types para eles
     public Type getExprType(JmmNode expr) {
-        Kind kind = Kind.fromString(expr.getKind());
+        var kind = Kind.fromString(expr.getKind());
 
-        switch (kind) {
-            case INTEGER_LITERAL:
-                return newIntType();
-
-            case VAR_REF_EXPR:
-                return getVariableType(expr.get("name"));
-
-            case METHOD_DECL:
-                return getMethodReturnType(expr.get("name"));
-
-            case METHOD_CALL_EXPR:
-                return getMethodReturnType(expr.get("name"));
-
-            case BINARY_EXPR:
-                return getBinaryExprType(expr);
-
-            case TYPE:
-                return convertType(expr);
-
-            default:
-                throw new RuntimeException("Expressão não suportada: " + kind);
-        }
+        return switch (kind) {
+            case BINARY_EXPR -> getBinaryExprType(expr);
+            case VAR_REF_EXPR, IDENTIFIER -> getVariableType(expr.get("name"));
+            //case FUNC_EXPR -> getFuncExprType(expr, table);
+            case PARAM -> getParameterType(expr);
+            case NEW_OBJECT -> getNewExprType(expr);
+            case ARRAY_LITERAL, ARRAY_DECLARATION -> new Type("int", true);
+            case INTEGER_LITERAL, ARRAY_SUBSCRIPT -> new Type("int", false);
+            case BOOLEAN_LITERAL, NEGATION -> new Type("boolean", true);
+            case OBJECT -> new Type(table.getClassName(), false);
+            case PARENTHESES, ASSIGNMENT -> getExprType(expr.getChild(0));
+            default -> throw new UnsupportedOperationException("Can't compute type for expression kind '" + kind + "'");
+        };
     }
 
     /**
@@ -119,8 +104,24 @@ public class TypeUtils {
                 return field.getType();
             }
         }
+        return null;
+        // throw new RuntimeException("Variável não encontrada: " + varName);
+    }
 
-        throw new RuntimeException("Variável não encontrada: " + varName);
+    /**
+     * Obtém o tipo de um parâmetro.
+     */
+    private Type getParameterType(JmmNode param) {
+        var type = param.getChildren().get(0);
+        return new Type(type.get("name"), Boolean.parseBoolean(type.get("isArray")));
+    }
+
+    /**
+     * Obtém .
+     */
+    private static Type getNewExprType(JmmNode newExpr) {
+        var className = newExpr.get("name");
+        return new Type(className, false);
     }
 
     /**
@@ -143,25 +144,10 @@ public class TypeUtils {
     private Type getBinaryExprType(JmmNode expr) {
         String op = expr.get("op");
 
-        switch (op) {
-            case "+":
-            case "-":
-            case "*":
-            case "/":
-                return newIntType();
-
-            case "<":
-            case ">":
-            case "<=":
-            case ">=":
-            case "==":
-            case "!=":
-            case "&&":
-            case "||":
-                return newBooleanType();
-
-            default:
-                throw new RuntimeException("Operador não suportado: " + op);
-        }
+        return switch (op) {
+            case "+", "-", "*", "/" -> newIntType();
+            case "<", ">", "<=", ">=", "==", "!=", "&&", "||" -> newBooleanType();
+            default -> throw new RuntimeException("Operador não suportado: " + op);
+        };
     }
 }

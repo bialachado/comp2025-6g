@@ -1,0 +1,6 @@
+class ReservedTest {
+    public int length(int length) {
+        int newVar;
+        return length;
+    }
+}

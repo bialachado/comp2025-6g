@@ -45,10 +45,10 @@ public class GrammarTest {
         TestUtils.parseVerbose("class Foo {int a; int[] b; int c; boolean d; Bar e;}");
     }
 
-   /*@Test
+    @Test
     public void testVarDeclString() {
-        TestUtils.parseVerbose("String aString;", "VarDecl");
-    }*/
+        TestUtils.parseVerbose("String aString;", "varDecl");
+    }
 
     @Test
     public void testMainMethodEmpty() {
@@ -250,6 +250,137 @@ public class GrammarTest {
     @Test
     public void testExprArrayInit() {
         TestUtils.parseVerbose("[10, 20, 30]", EXPRESSION);
+    }
+
+
+
+    /* ********************************************************
+     * PERSONAL TESTS
+     * ******************************************************** */
+
+    @Test
+    public void testImportEndsWithDot() {
+        try {
+            TestUtils.parseVerbose("import foo.;", IMPORT);
+            throw new AssertionError("Expected parsing to fail due to trailing dot, but it succeeded.");
+        } catch (Exception expected) {
+        }
+    }
+
+    @Test
+    public void testIncompleteImportPath() {
+        try {
+            TestUtils.parseVerbose("import my.package.name.;", IMPORT);
+            throw new AssertionError("Expected parsing to fail due to incomplete import path, but it succeeded.");
+        } catch (Exception expected) {
+        }
+    }
+
+    @Test
+    public void testImportWithUnderscore() {
+        TestUtils.parseVerbose("import my_package.name1;", "importDecl");
+    }
+
+    @Test
+    public void testImportMissingDot() {
+        try {
+            TestUtils.parseVerbose("import a b;", "importDecl");
+            throw new AssertionError("Expected parsing to fail due to missing dot.");
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Test
+    public void testEmptyClass() {
+        TestUtils.parseVerbose("class MyClass {}");
+    }
+
+    @Test
+    public void testClassWithInvalidExtends() {
+        try {
+            TestUtils.parseVerbose("class MyClass extends {}", "classDecl");
+            throw new AssertionError("Expected parsing to fail due to missing superclass name.");
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Test
+    public void testVarDeclWithUnderscore() {
+        TestUtils.parseVerbose("boolean _flag123;", "varDecl");
+    }
+
+    @Test
+    public void testVarDeclMissingSemicolon() {
+        try {
+            TestUtils.parseVerbose("int x", "varDecl");
+            throw new AssertionError("Expected failure due to missing semicolon.");
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Test
+    public void testExprChainedCallsWithArrayAccess() {
+        TestUtils.parseVerbose("obj.getData()[0].length", "expr");
+    }
+
+    @Test
+    public void testExprInvalidOperator() {
+        try {
+            TestUtils.parseVerbose("1 %% 2", "expr");
+            throw new AssertionError("Expected failure due to invalid operator.");
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Test
+    public void testNestedIfInWhile() {
+        TestUtils.parseVerbose("while(cond) if(flag) x = 1; else x = 2;", "stmt");
+    }
+
+    @Test
+    public void testIfMissingElse() {
+        try {
+            TestUtils.parseVerbose("if(true) return 1;", "stmt");
+            throw new AssertionError("Expected failure due to missing else.");
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Test
+    public void testMainMethodWithDifferentArgName() {
+        TestUtils.parseVerbose("static void main(String[] args123) {}", "methodDecl");
+    }
+
+    @Test
+    public void testFullProgram() {
+        String code = """
+                import my.package.name;
+                import another.one;
+                
+                class MyClass extends BaseClass {
+                    int x;
+                    int[] arr;
+                    boolean flag;
+                    Foo obj;
+                
+                    static void main(String[] args) {
+                        x = 10;
+                        arr[0] = x;
+                        while(flag) {
+                            obj.doSomething(1, true);
+                        }
+                    }
+                
+                    public int computeSum(int a, int[] b, boolean c, String name, int... values) {
+                        int result;
+                        result = a + b[0];
+                        if (c) result = result + 1; else result = result - 1;
+                        return result;
+                    }
+                }
+                """;
+
+        TestUtils.parseVerbose(code, "program");
     }
 
 }

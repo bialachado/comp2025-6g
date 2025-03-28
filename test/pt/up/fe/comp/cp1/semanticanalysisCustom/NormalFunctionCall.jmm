@@ -1,0 +1,17 @@
+class ANormalFunctionCall {
+
+    public static void main(String[] args) {
+
+    }
+
+    public int foo(int a) {
+        return a + 1;
+    }
+
+    public int bar() {
+        int a;
+        a = this.foo(20);
+
+        return a;
+    }
+}

@@ -1,0 +1,15 @@
+import alpha;
+import beta.delta;
+
+class Model {
+    int score;
+    boolean active;
+    int[] history;
+    alpha data;
+    beta extra;
+    String label;
+
+    public int run() {
+        return score;
+    }
+}

@@ -1,0 +1,14 @@
+import Table;
+import A;
+
+class SymbolTable extends Table {
+    public int method1() {
+
+        Table a;
+        true;
+        this;
+        2+2;
+
+        return 0;
+    }
+}
