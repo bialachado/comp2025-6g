@@ -10,7 +10,6 @@ import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
  */
 public class TypeUtils {
 
-
     private final JmmSymbolTable table;
 
     public TypeUtils(SymbolTable table) {
@@ -24,10 +23,6 @@ public class TypeUtils {
 
     public static Type newBooleanType() {
         return new Type("boolean", false);
-    }
-
-    public static Type newStringType() {
-        return new Type("String", false);
     }
 
     public static Type newIntArrayType() {
@@ -59,20 +54,17 @@ public class TypeUtils {
     /**
      * Determina o tipo de uma expressão na AST.
      */
-
-    //nota ainda não percebi como fazer a parte para o bool e para a string pq n exitem types para eles
     public Type getExprType(JmmNode expr) {
         var kind = Kind.fromString(expr.getKind());
 
         return switch (kind) {
             case BINARY_EXPR -> getBinaryExprType(expr);
             case VAR_REF_EXPR, IDENTIFIER -> getVariableType(expr.get("name"));
-            //case FUNC_EXPR -> getFuncExprType(expr, table);
             case PARAM -> getParameterType(expr);
             case NEW_OBJECT -> getNewExprType(expr);
             case ARRAY_LITERAL, ARRAY_DECLARATION -> new Type("int", true);
             case INTEGER_LITERAL, ARRAY_SUBSCRIPT -> new Type("int", false);
-            case BOOLEAN_LITERAL, NEGATION -> new Type("boolean", true);
+            case BOOLEAN_LITERAL, NEGATION -> new Type("boolean", false);
             case OBJECT -> new Type(table.getClassName(), false);
             case PARENTHESES, ASSIGNMENT -> getExprType(expr.getChild(0));
             default -> throw new UnsupportedOperationException("Can't compute type for expression kind '" + kind + "'");
@@ -112,12 +104,14 @@ public class TypeUtils {
      * Obtém o tipo de um parâmetro.
      */
     private Type getParameterType(JmmNode param) {
-        var type = param.getChildren().get(0);
-        return new Type(type.get("name"), Boolean.parseBoolean(type.get("isArray")));
+        var typeNode = param.getChildren().get(0);
+        String typeName = typeNode.get("name");
+        boolean isArray = typeNode.getKind().equals("ArraySuffix");
+        return new Type(typeName, isArray);
     }
 
     /**
-     * Obtém .
+     * Obtém o tipo de uma expressão "new".
      */
     private static Type getNewExprType(JmmNode newExpr) {
         var className = newExpr.get("name");
@@ -129,14 +123,8 @@ public class TypeUtils {
      */
     private Type getMethodReturnType(String methodName) {
         Type returnType = table.getReturnType(methodName);
-
-        var params = table.getParameters(methodName);
-
-        System.out.println("Method: " + methodName + " Parameters: " + params);
-
         return returnType;
     }
-
 
     /**
      * Determina o tipo resultante de uma operação binária.

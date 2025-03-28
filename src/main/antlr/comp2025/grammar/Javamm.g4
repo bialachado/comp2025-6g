@@ -34,7 +34,10 @@ MULTI_COMMENT : '/*' .*? '*/' -> skip ;
 
 // Suporte para argumentos variáveis e arrays
 VARARGS : '...';
-ArraySuffix : '[' ']';
+
+ArraySuffix
+    : '[' ']'  // Suporta apenas um nível de array
+    ;
 
 // Definição da regra principal da gramática
 program
@@ -52,9 +55,14 @@ classDecl
     : CLASS name=ID ('extends' extendsName=ID)? '{' (varDecl)* (methodDecl)* '}' // Pode herdar de outra classe
     ;
 
+methodParams
+    : param (',' param)*
+    ;
+
 // Lista de parâmetros de métodos
 params
-    : param (',' param)*
+    : param (',' param)*  // Mantém a declaração genérica de parâmetros
+    | param '...'  // Permite o uso de parâmetros variáveis
     ;
 
 // Definição de um parâmetro
@@ -70,13 +78,15 @@ varDecl
 // Declaração de métodos, incluindo construtores e métodos principais
 methodDecl locals[boolean isPublic=false, boolean isMain=false]
     : (PUBLIC {$isPublic=true;})? STATIC? type name=ID
-        '(' params? ')'
-        '{' (varDecl)* (stmt)* returnStmt '}' #MethodHasReturn
+        '(' methodParams? ')'
+        '{' (varDecl)* (stmt)* returnStmt '}'
+        #MethodHasReturn
     | (PUBLIC {$isPublic=true;})? STATIC? VOID name=ID
-        '(' params? ')'
+        '(' methodParams? ')'
         '{' (varDecl)* (stmt)* '}' #MethodDoesNotHaveReturn
+    | (PUBLIC {$isPublic=true;})? STATIC? VOID 'main' '(' param ')' '{' (varDecl)* (stmt)* '}'
+        { $isMain=true; } #MainMethod
     ;
-
 
 // Definição de tipos suportados
 // O uso de "locals" permite armazenar se um tipo é array ou varargs
@@ -87,7 +97,7 @@ type locals[boolean isArray=false, boolean isVarArgs=false]
     | name=INT VARARGS {$isVarArgs=true; $isArray=true;} #IntVarargs
     | name=INT #Int
     | name=BOOL #Boolean
-    | name=ID #ClassType
+    | name=ID ArraySuffix? {$isArray=true;} #ClassType
     ;
 
 // Declaração de retorno
@@ -113,7 +123,8 @@ stmt
 
 // Definição de expressões
 expr
-    : expr '[' expr ']' #ArraySubscript                                                  // Indexação de array
+    : expr '[' expr ']' #ArraySubscript
+    | NEW INT '[' expr ']' #ArrayDeclaration                                           // Indexação de array
     | expr '.' name=ID #FuncExpr                                                       // Acesso ao atributo .length
     | expr '.' name=ID '(' (expr (',' expr)*)? ')' #FuncExpr                           // Chamada de método
     | ID '.' name=ID '(' (expr (',' expr)*)? ')' #StaticMethodCall

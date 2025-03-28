@@ -21,7 +21,7 @@ public enum Kind {
     TYPE,            // Represents a type (e.g., int, boolean, MyClass)
     METHOD_DECL,     // Represents a method declaration
     PARAM,           // Represents a parameter inside a method
-    PARAMS,
+    PARAMS,          // Represents the list of parameters
     METHOD_CALL_EXPR, // Represents a method call expression
     STMT,            // Generic statement (general container for statements)
     ASSIGN_STMT,     // Assignment statement (e.g., x = 5)
@@ -29,21 +29,24 @@ public enum Kind {
     EXPR,            // Generic expression node
     BINARY_EXPR,     // Binary expressions (e.g., a + b, a < b)
     INTEGER_LITERAL, // Integer literal (e.g., 42)
-    BOOLEAN_LITERAL,
+    BOOLEAN_LITERAL, // Boolean literal (e.g., true, false)
     VAR_REF_EXPR,    // Variable reference expression (e.g., x)
-    ASSIGNMENT,
-    ARRAY_ASSIGN,
-    FUNC_EXPR,
-    NEW_OBJECT,
-    ARRAY_LITERAL,
-    ARRAY_DECLARATION,
-    ARRAY_SUBSCRIPT,
-    NEGATION,
-    OBJECT,
-    PARENTHESES,
-    IDENTIFIER,
-    METHOD_HAS_RETURN,
-    METHOD_DOES_NOT_HAVE_RETURN;
+    ASSIGNMENT,      // A node for assignments
+    ARRAY_ASSIGN,    // Array assignment (e.g., arr[0] = 5)
+    FUNC_EXPR,       // Function call expression
+    NEW_OBJECT,      // New object creation (e.g., new MyClass())
+    ARRAY_LITERAL,   // Array literal (e.g., {1, 2, 3})
+    ARRAY_DECLARATION, // Array declaration (e.g., int[] arr = new int[10];)
+    ARRAY_SUBSCRIPT, // Array subscript expression (e.g., arr[0])
+    NEGATION,        // Negation expression (e.g., !x)
+    OBJECT,          // Object reference (e.g., this)
+    PARENTHESES,     // Parenthesized expression (e.g., (x + 1))
+    IDENTIFIER,      // Identifier node (e.g., x)
+    METHOD_HAS_RETURN, // Method declaration with return type
+    METHOD_DOES_NOT_HAVE_RETURN, // Method declaration without return type
+    ARRAY_SUFFIX,    // Represents the array syntax ([])
+    VARARGS          // Represents varargs ('...')
+    ;
 
     private final String name;
 
