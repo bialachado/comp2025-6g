@@ -26,8 +26,8 @@ public class ArrayVerifier extends AnalysisVisitor {
     @Override
     public void buildVisitor() {
 
-        addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
-        addVisit("arraySubscript", this::ArrayAccess);
+        //addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
+        addVisit(Kind.ARRAY_SUBSCRIPT, this::ArrayAccess);
     }
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
