@@ -48,7 +48,8 @@ public enum Kind {
     PARENTHESES,
     IDENTIFIER,
     METHOD_HAS_RETURN,
-    METHOD_DOES_NOT_HAVE_RETURN;
+    METHOD_DOES_NOT_HAVE_RETURN,
+    WHILE_STMT;
 
     private final String name;
 
