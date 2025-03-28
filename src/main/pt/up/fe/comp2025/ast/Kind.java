@@ -50,7 +50,8 @@ public enum Kind {
     METHOD_HAS_RETURN,
     METHOD_DOES_NOT_HAVE_RETURN,
     WHILE_STMT,
-    IF_STMT;
+    IF_STMT,
+    EXPR_STMT;
 
     private final String name;
 

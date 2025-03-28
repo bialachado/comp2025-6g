@@ -27,8 +27,9 @@ public class Conditions extends AnalysisVisitor {
     public void buildVisitor() {
 
         //addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
-        addVisit(Kind.WHILE_STMT, this::verifyStatement);
+        addVisit(Kind.WHILE_STMT, this::verifyWhileStatement);
         addVisit(Kind.IF_STMT, this::verifyIfStatement);
+        addVisit(Kind.EXPR_STMT, this::verifyStatement);
     }
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
@@ -38,7 +39,7 @@ public class Conditions extends AnalysisVisitor {
 
 
 
-    private Void verifyStatement(JmmNode node, SymbolTable table) {
+    private Void verifyWhileStatement(JmmNode node, SymbolTable table) {
 
         System.out.println("Statement---------\n");
         JmmNode left = node.getChild(0);
@@ -106,6 +107,31 @@ public class Conditions extends AnalysisVisitor {
         }
     }
 
+    private Void verifyStatement(JmmNode statement, SymbolTable table) {
+
+        System.out.println("Statement---------\n");
+        JmmNode left = statement.getChild(0);
+        JmmNode right = statement.getChild(1);
+
+        TypeUtils typeUtils = new TypeUtils(table);
+
+        Type leftType = typeUtils.getExprType(left);
+        Type rightType = typeUtils.getExprType(right);
+
+        if (!leftType.getName().equals(rightType.getName()) || leftType.isArray() != rightType.isArray()) {
+            var message = String.format(
+                    "'%s' does not have the same type as '%s'.", leftType.getName(), rightType.getName()
+            );
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    statement.getLine(),
+                    statement.getColumn(),
+                    message,
+                    null)
+            );
+        }
+        return null;
+    }
 
 }
 
