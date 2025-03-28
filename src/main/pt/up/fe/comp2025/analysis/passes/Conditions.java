@@ -109,29 +109,33 @@ public class Conditions extends AnalysisVisitor {
 
     private Void verifyStatement(JmmNode statement, SymbolTable table) {
 
-        System.out.println("Statement---------\n");
-        JmmNode left = statement.getChild(0);
-        JmmNode right = statement.getChild(1);
+            System.out.println("Verifying Boolean Statement---------\n");
 
-        TypeUtils typeUtils = new TypeUtils(table);
+            TypeUtils typeUtils = new TypeUtils(table);
 
-        Type leftType = typeUtils.getExprType(left);
-        Type rightType = typeUtils.getExprType(right);
+            // Obtém o nó da expressão no statement
+            JmmNode expr = statement.getChild(0);
 
-        if (!leftType.getName().equals(rightType.getName()) || leftType.isArray() != rightType.isArray()) {
-            var message = String.format(
-                    "'%s' does not have the same type as '%s'.", leftType.getName(), rightType.getName()
-            );
-            addReport(Report.newError(
-                    Stage.SEMANTIC,
-                    statement.getLine(),
-                    statement.getColumn(),
-                    message,
-                    null)
-            );
+            // Obtém o tipo da expressão
+            Type exprType = typeUtils.getExprType(expr);
+
+            // Se não for booleano, gera um erro semântico
+            if (!exprType.getName().equals("boolean")) {
+                var message = String.format(
+                        "Expression '%s' should be of type boolean, but it is of type '%s'.",
+                        expr.getKind(), exprType.getName()
+                );
+                addReport(Report.newError(
+                        Stage.SEMANTIC,
+                        statement.getLine(),
+                        statement.getColumn(),
+                        message,
+                        null)
+                );
+            }
+
+            return null;
         }
-        return null;
-    }
 
 }
 

@@ -74,7 +74,7 @@ methodDecl locals[boolean isPublic=false, boolean isMain=false]
         '{' (varDecl)* (stmt)* returnStmt '}' #MethodHasReturn
     | (PUBLIC {$isPublic=true;})? STATIC VOID name='main' {$isMain=true;}
         '(' ID ArraySuffix ID ')'
-        '{' (varDecl)* (stmt)* '}' #MethodDoesNotHaveReturn
+        '{' (varDecl)* (stmt)* '}'                                          #MethodDoesNotHaveReturn
     ;
 
 
@@ -83,11 +83,11 @@ methodDecl locals[boolean isPublic=false, boolean isMain=false]
 // Tipos incluem primitivos, classes e palavras reservadas
 
 type locals[boolean isArray=false, boolean isVarArgs=false]
-    : name=INT ArraySuffix {$isArray=true;} #IntArray
-    | name=INT VARARGS {$isVarArgs=true; $isArray=true;} #IntVarargs
-    | name=INT #Int
-    | name=BOOL #Boolean
-    | name=ID #ClassType
+    : name=INT ArraySuffix {$isArray=true;}                         #IntArray
+    | name=INT VARARGS {$isVarArgs=true; $isArray=true;}            #IntVarargs
+    | name=INT                                                      #Int
+    | name=BOOL                                                     #Boolean
+    | name=ID                                                       #ClassType
     ;
 
 // Declaração de retorno
