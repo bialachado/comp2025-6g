@@ -28,6 +28,7 @@ public class ArrayVerifier extends AnalysisVisitor {
 
         //addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
         addVisit(Kind.ARRAY_SUBSCRIPT, this::ArrayAccess);
+        addVisit(Kind.ARRAY_LITERAL, this::verifyTypeArray);
     }
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
@@ -35,6 +36,33 @@ public class ArrayVerifier extends AnalysisVisitor {
         return null;
     }
 
+    private Void verifyTypeArray(JmmNode node, SymbolTable table) {
+        List<JmmNode> elements= node.getChildren();
+
+        if(elements.isEmpty()){
+            return null;
+        }
+
+        TypeUtils typeUtils = new TypeUtils(table);
+        Type firstType = typeUtils.getExprType(elements.get(0));
+        String expectedType = firstType.getName();
+        for(JmmNode element : elements){
+            Type type = typeUtils.getExprType(element);
+            if(!Objects.equals(type.getName(), expectedType)){
+                var message = String.format(
+                        "Array contains mixed types. Expected '%s', but found '%s'.", expectedType, type.getName()
+                );
+                addReport(Report.newError(
+                        Stage.SEMANTIC,
+                        element.getLine(),
+                        element.getColumn(),
+                        message,
+                        null)
+                );
+            }
+        }
+        return null;
+    }
 
     private Void visitArraySubscript(JmmNode arraySubscript, SymbolTable table) {
 
