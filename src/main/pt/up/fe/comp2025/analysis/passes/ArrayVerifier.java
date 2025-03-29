@@ -42,8 +42,6 @@ public class ArrayVerifier extends AnalysisVisitor {
 
     private Void verifyTypeArray(JmmNode node, SymbolTable table) {
 
-        System.out.println("Types of the Array ---------\n");
-
         List<JmmNode> elements= node.getChildren();
 
         if(elements.isEmpty()){
@@ -74,9 +72,6 @@ public class ArrayVerifier extends AnalysisVisitor {
 
 
     private Void ArrayAccess(JmmNode arrayAccess, SymbolTable table) {
-
-
-        System.out.println("Array Subscript---------\n");
 
         JmmNode declaredArray = arrayAccess.getChild(0);
         JmmNode arrayExpr = arrayAccess.getChild(1);
@@ -118,7 +113,6 @@ public class ArrayVerifier extends AnalysisVisitor {
 
     private Void verifyAssignment(JmmNode assignment, SymbolTable table){
 
-        System.out.println("Assignment---------\n");
         JmmNode leftSide = assignment.getChild(0);
         JmmNode rightSide = assignment.getChild(1);
 

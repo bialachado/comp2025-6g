@@ -16,7 +16,6 @@ import java.util.List;
 
 /**
  * Mudar para por types específicos
- *
  */
 public enum Kind {
     PROGRAM,         // Root node of the AST (represents the program)
@@ -51,8 +50,6 @@ public enum Kind {
     IF_STMT,
     METHOD_HAS_RETURN,
     METHOD_DOES_NOT_HAVE_RETURN,
-    WHILE_STMT,
-    IF_STMT,
     EXPR_STMT;
 
     private final String name;

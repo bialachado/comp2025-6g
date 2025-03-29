@@ -132,8 +132,6 @@ public class TypeUtils {
 
         var params = table.getParameters(methodName);
 
-        System.out.println("Method: " + methodName + " Parameters: " + params);
-
         return returnType;
     }
 

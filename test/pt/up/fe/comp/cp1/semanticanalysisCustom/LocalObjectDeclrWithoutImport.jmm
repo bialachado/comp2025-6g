@@ -1,8 +1,0 @@
-class T {
-    public int foo() {
-        A a;
-        a = this;
-
-        return 2;
-    }
-}

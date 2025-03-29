@@ -20,10 +20,6 @@ public class BinaryExpr extends AnalysisVisitor {
 
     private Void visitBinaryExpr(JmmNode binaryExpr, SymbolTable table) {
 
-
-        System.out.println("Binary Expression---------\n");
-
-
         TypeUtils typeUtils = new TypeUtils(table);
 
         var leftSide = binaryExpr.getChild(0);

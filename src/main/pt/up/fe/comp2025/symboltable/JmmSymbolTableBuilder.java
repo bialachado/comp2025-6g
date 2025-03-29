@@ -131,7 +131,6 @@ public class JmmSymbolTableBuilder {
 
             Type returnType = new Type("void", false);
             if (method.getKind().equals(METHOD_HAS_RETURN.toString())) {
-                System.out.println("HERE " + method.getKind());
                 returnType = getType(method.getChildren().getFirst());
             }
             map.put(methodName, returnType);
