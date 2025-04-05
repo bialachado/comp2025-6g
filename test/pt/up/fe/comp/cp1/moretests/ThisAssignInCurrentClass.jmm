@@ -1,0 +1,14 @@
+/*
+    “this” can be used as an “object”
+    (e.g. A a; a = this; is correct if the declared class is A
+     or the declared class extends A)
+*/
+
+class A{
+    public int foo(){
+        A a;
+        a = this;
+        return 2;
+    }
+
+}

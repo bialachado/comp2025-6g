@@ -174,12 +174,6 @@ public class SemanticAnalysisTest {
         System.out.println(result.getReports());
     }
 
-    @Test
-    public void ShouldFailObjectInIfCondition() {
-        var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ShouldFailObjectInIfCondition.jmm"));
-        TestUtils.mustFail(result);
-        System.out.println(result.getReports());
-    }
 
 
 
@@ -210,5 +204,134 @@ public class SemanticAnalysisTest {
         var result = TestUtils.analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/IntPlusIntParam.jmm"));
         TestUtils.noErrors(result);
     }
-    
+
+
+
+    /* ********************************************************
+     * TESTS THAT NEED TO BE REFRACTORED
+     * ******************************************************** */
+
+    @Test
+    public void normalFunctionCall() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/NormalFunctionCall.jmm"));
+    }
+
+    @Test
+    public void methodCallArgsMatch() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/MethodCallArgsMatch.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void simpleIntVariablePlusInt() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/SimpleIntVariablePlusInt.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void BooleanExprTests() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/BooleanTests.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void methodCallTypeMismatch() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/MethodCallTypeMismatch.jmm"));
+
+        TestUtils.mustFail(result);
+        System.out.println(result.getReports());
+    }
+
+    @Test
+    public void methodCallNumArgsMismatch() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/MethodCallNumArgsMismatch.jmm"));
+
+        TestUtils.mustFail(result);
+        System.out.println(result.getReports());
+    }
+
+    @Test
+    public void ShouldFailAssignementInIf() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/ShouldFailAssignementInIf.jmm"));
+        TestUtils.mustFail(result);
+        System.out.println(result.getReports());
+    }
+
+    @Test
+    public void CorrectIfStmts() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/CorrectIfStmts.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void ImportedStaticMethod() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/ImportedStaticMethod.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void LocalObjectDeclrWithoutImport() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/LocalObjectDeclrWithoutImport.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ThisAssignInCurrentClass() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/ThisAssignInCurrentClass.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void ThisAssignInExtendedClass() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/ThisAssignInExtendedClass.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void ObjectAssignmentCorrect() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/ObjectAssignmentCorrect.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void ObjectAssignmentIncorrect() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/ObjectAssignmentIncorrect.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void GetTypefromParamObject() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/GetTypefromParamObject.jmm"));
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void RedeclaredVars() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/RedeclaredVars.jmm"));
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void InvalidStatement() {
+        var result = TestUtils
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/InvalidStatement.jmm"));
+        TestUtils.mustFail(result);
+    }
+
 }
