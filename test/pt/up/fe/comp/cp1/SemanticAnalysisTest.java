@@ -214,34 +214,34 @@ public class SemanticAnalysisTest {
     @Test
     public void normalFunctionCall() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/NormalFunctionCall.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/NormalFunctionCall.jmm"));
     }
 
     @Test
     public void methodCallArgsMatch() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/MethodCallArgsMatch.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/MethodCallArgsMatch.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
     public void simpleIntVariablePlusInt() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/SimpleIntVariablePlusInt.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/SimpleIntVariablePlusInt.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
     public void BooleanExprTests() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/BooleanTests.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/BooleanTests.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
     public void methodCallTypeMismatch() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/MethodCallTypeMismatch.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/MethodCallTypeMismatch.jmm"));
 
         TestUtils.mustFail(result);
         System.out.println(result.getReports());
@@ -250,7 +250,7 @@ public class SemanticAnalysisTest {
     @Test
     public void methodCallNumArgsMismatch() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysis/MethodCallNumArgsMismatch.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/MethodCallNumArgsMismatch.jmm"));
 
         TestUtils.mustFail(result);
         System.out.println(result.getReports());
