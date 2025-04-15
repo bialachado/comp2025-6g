@@ -92,7 +92,7 @@ public class MethodsVerifier extends AnalysisVisitor {
 
         if (hasVarargs) {
             Type varargArrayType = expectedParams.getLast().getType();
-            Type varargElementType = new Type(varargArrayType.getName(), false); // tipo base (ex: int)
+            Type varargElementType = new Type(varargArrayType.getName(), false);
 
             for (int i = fixedParamCount; i < actualArgs.size(); i++) {
                 Type actual = typeUtils.getExprType(actualArgs.get(i));

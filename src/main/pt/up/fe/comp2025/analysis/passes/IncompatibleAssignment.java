@@ -17,7 +17,6 @@ public class IncompatibleAssignment extends AnalysisVisitor {
     public void buildVisitor() {
         addVisit(pt.up.fe.comp2025.ast.Kind.METHOD_DECL, this::visitMethodDecl);
         addVisit(pt.up.fe.comp2025.ast.Kind.ASSIGMNENT, this::visitAssignStmt);
-        // Se houver atribuição para arrays
         addVisit(pt.up.fe.comp2025.ast.Kind.ARRAY_ASSIGN, this::visitArrayAssignStmt);
     }
 
@@ -32,7 +31,6 @@ public class IncompatibleAssignment extends AnalysisVisitor {
         Type lhsType = typeUtils.getExprType(assignStmt.getChild(0));
         Type rhsType = typeUtils.getExprType(assignStmt.getChild(1));
 
-        // Se um dos tipos for de classe importada, ignora a checagem
         if (typeUtils.isImported(lhsType) && typeUtils.isImported(rhsType)) {
             return null;
         }
@@ -58,8 +56,57 @@ public class IncompatibleAssignment extends AnalysisVisitor {
 
 
     private Void visitArrayAssignStmt(JmmNode arrayAssign, SymbolTable table) {
-        // Similar tratamento para atribuição em array, usando getExprType para índice e valor
-        // ... (aqui adaptes conforme a lógica de ArrayVerifier ou IncompatibleAssignment)
+        JmmNode arrayAccess = arrayAssign.getChild(0);
+        if (arrayAccess.getNumChildren() < 2) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    arrayAccess.getLine(),
+                    arrayAccess.getColumn(),
+                    "Malformed array access in assignment.",
+                    null));
+            return null;
+        }
+
+        JmmNode indexExpr = arrayAccess.getChild(1);
+        Type indexType = typeUtils.getExprType(indexExpr);
+
+        if (!indexType.getName().equals("int") || indexType.isArray()) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    indexExpr.getLine(),
+                    indexExpr.getColumn(),
+                    "Array access index must be of type int.",
+                    null));
+            return null;
+        }
+
+        Type arrayType = typeUtils.getExprType(arrayAccess);
+
+        if (!arrayType.isArray()) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    arrayAccess.getLine(),
+                    arrayAccess.getColumn(),
+                    "Attempt to assign to an index of a non-array variable.",
+                    null));
+            return null;
+        }
+        Type elementType = new Type(arrayType.getName(), false);
+
+        JmmNode rhs = arrayAssign.getChild(1);
+        Type rhsType = typeUtils.getExprType(rhs);
+
+        if (!typeUtils.isAssignable(elementType, rhsType)) {
+            String msg = String.format("Element type '%s' is not assignable from '%s'.",
+                    elementType.getName(), rhsType.getName());
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    arrayAssign.getLine(),
+                    arrayAssign.getColumn(),
+                    msg,
+                    null));
+        }
+
         return null;
     }
 }
