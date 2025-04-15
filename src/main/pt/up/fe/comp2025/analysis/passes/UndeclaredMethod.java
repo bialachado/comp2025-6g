@@ -41,16 +41,19 @@ public class UndeclaredMethod extends AnalysisVisitor {
         }
 
         if (callerType.getName().equals(table.getClassName())) {
-            if (!table.getMethods().contains(methodName)) {
-                String message = String.format("Method '%s' does not exist.", methodName);
+            boolean declaredMethod = table.getMethods().contains(methodName);
+            boolean inheritedFromImported = !table.getSuper().isEmpty()
+                    && table.getImports().stream().anyMatch(imp -> imp.equals(table.getSuper()) || imp.endsWith("." + table.getSuper()));
+            if (!declaredMethod && !inheritedFromImported) {
                 addReport(Report.newError(
                         Stage.SEMANTIC,
                         staticCall.getLine(),
                         staticCall.getColumn(),
-                        message,
+                        "Method '" + methodName + "' does not exist.",
                         null));
             }
         }
+
         return null;
     }
 }

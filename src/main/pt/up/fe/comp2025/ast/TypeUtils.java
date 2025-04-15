@@ -73,6 +73,7 @@ public class TypeUtils {
             case BINARY_EXPR -> getBinaryExprType(expr);
             case VAR_REF_EXPR, IDENTIFIER -> getVariableType(expr.get("name"));
             case FUNC_EXPR -> getFuncExprType(expr);
+            case STATIC_METHOD_CALL -> getStaticMethodCallType(expr);
             case PARAM -> getParameterType(expr);
             case NEW_OBJECT -> getNewExprType(expr);
             case ARRAY_LITERAL, ARRAY_DECLARATION -> new Type("int", true);
@@ -80,7 +81,7 @@ public class TypeUtils {
             case BOOLEAN_LITERAL, NEGATION -> new Type("boolean", false);
             case OBJECT -> new Type(table.getClassName(), false);
             case PARENTHESES, ASSIGMNENT -> getExprType(expr.getChild(0));
-            default -> throw new UnsupportedOperationException("Can't compute type for expression kind '" + kind + "'");
+            default -> new Type("unknown", false); // Em vez de lançar exceção, retorna um tipo genérico
         };
     }
 
@@ -165,6 +166,7 @@ public class TypeUtils {
 
 
     public boolean isAssignable(Type target, Type source) {
+        if (source.getName().equals("any")) return true;
         if (target.equals(source)) return true;
 
         if (!target.isArray() && !source.isArray()) {
@@ -192,20 +194,35 @@ public class TypeUtils {
 
 
     private Type getFuncExprType(JmmNode funcExpr) {
-        var methodName = funcExpr.get("name");
+        String methodName = funcExpr.get("name");
 
         if (methodName.equals("length")) {
             return new Type("int", false);
         }
 
-        for (var method : table.getMethods()) {
-            if (method.equals(methodName)) {
-                return table.getReturnType(method);
-            }
+        if (table.getMethods().contains(methodName)) {
+            return table.getReturnType(methodName);
         }
 
         return new Type("any", false);
     }
 
+    private Type getStaticMethodCallType(JmmNode callExpr) {
+        String className = callExpr.get("caller");
+        String methodName = callExpr.get("name");
+
+        boolean isImported = table.getImports().stream()
+                .anyMatch(imp -> imp.endsWith(className));
+
+        if (isImported) {
+            return new Type("any", false);
+        }
+
+        if (table.getMethods().contains(methodName)) {
+            return table.getReturnType(methodName);
+        }
+
+        return new Type("unknown", false);
+    }
 
 }

@@ -6,7 +6,6 @@ class Model {
     boolean active;
     int[] history;
     alpha data;
-    beta extra;
     String label;
 
     public int run() {

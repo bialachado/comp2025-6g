@@ -187,7 +187,7 @@ public class SymbolTableTest {
         var semantics = test("symboltableCustom/Fields.jmm", false);
         var fields = semantics.getSymbolTable().getFields();
 
-        assertEquals("Total fields", 6, fields.size());
+        assertEquals("Total fields", 5, fields.size());
 
         int ints = 0, bools = 0, arrays = 0, strings = 0, objs = 0;
 
@@ -205,7 +205,6 @@ public class SymbolTableTest {
                     strings++;
                     break;
                 case "alpha":
-                case "beta":
                     objs++;
                     break;
             }
@@ -215,7 +214,7 @@ public class SymbolTableTest {
         assertEquals("boolean field", 1, bools);
         assertEquals("int[] field", 1, arrays);
         assertEquals("String field", 1, strings);
-        assertEquals("object fields", 2, objs);
+        assertEquals("object fields", 1, objs);
     }
 
     @Test

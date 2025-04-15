@@ -64,7 +64,6 @@ public class ClassNotImported extends AnalysisVisitor {
 
     private Void visitMethodDecl(JmmNode methodNode, SymbolTable table) {
         if (methodNode.getNumChildren() == 0) {
-            // Nada para verificar
             return null;
         }
 
@@ -121,10 +120,11 @@ public class ClassNotImported extends AnalysisVisitor {
 
     private boolean isUserDefinedType(String typeName, boolean isArray, SymbolTable table) {
         if (isArray) return false;
-        if (typeName.equals("int") || typeName.equals("boolean")) return false;
+
+        if (typeName.equals("int") || typeName.equals("boolean") || typeName.equals("String")) return false;
         if (typeName.equals(currentClass)) return false;
 
-        return table.getImports().stream().noneMatch(imp -> imp.endsWith(typeName));
+        return table.getImports().stream().noneMatch(imp -> imp.equals(typeName) || imp.endsWith("." + typeName));
     }
 
 }

@@ -31,36 +31,16 @@ public class Conditions extends AnalysisVisitor {
 
     private Void verifyWhileStatement(JmmNode node, SymbolTable table) {
         var condition = node.getChild(0);
-        return verifyBooleanCondition(node, table, condition, "while");
+        return verifyBooleanCondition(node, condition, "while");
     }
 
     private Void verifyIfStatement(JmmNode node, SymbolTable table) {
         var condition = node.getChild(0);
-        verifyBooleanCondition(node, table, condition, "if");
-
-        // Se quiseres manter a verificação de ifs aninhados dentro de else:
-        for (int i = 1; i < node.getNumChildren(); i++) {
-            var child = node.getChild(i);
-            if (child.getKind().equals("ELSE")) {
-                for (var elseStmt : child.getChildren()) {
-                    elseStmt.getKind();
-                }
-            }
-        }
-
-        return null;
+        return verifyBooleanCondition(node, condition, "if");
     }
 
-    private Void verifyExprStatement(JmmNode node, SymbolTable table) {
-        var expr = node.getChild(0);
-        if (expr.getKind().equals("StaticMethodCall"))
-            return null;
-        return verifyBooleanCondition(node, table, expr, "expression statement");
-    }
-
-    private Void verifyBooleanCondition(JmmNode stmt, SymbolTable table, JmmNode condition, String context) {
+    private Void verifyBooleanCondition(JmmNode stmt, JmmNode condition, String context) {
         Type type = typeUtils.getExprType(condition);
-
         if (!type.getName().equals("boolean")) {
             var message = String.format(
                     "Condition in %s must be boolean, but got '%s'.",
@@ -77,4 +57,25 @@ public class Conditions extends AnalysisVisitor {
 
         return null;
     }
+
+    private Void verifyExprStatement(JmmNode node, SymbolTable table) {
+        var expr = node.getChild(0);
+        String kind = expr.getKind();
+
+        boolean isMethodCall =
+                kind.equals("FuncExpr") || kind.equals("StaticMethodCall");
+
+        if (!isMethodCall) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    node.getLine(),
+                    node.getColumn(),
+                    "Invalid expression used as statement: " + kind,
+                    null
+            ));
+        }
+
+        return null;
+    }
+
 }
