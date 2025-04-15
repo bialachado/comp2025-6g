@@ -1,7 +1,6 @@
 package pt.up.fe.comp2025.analysis.passes;
 
 import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
-import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.comp.jmm.report.Stage;
@@ -24,7 +23,6 @@ public class DuplicatedDeclarations extends AnalysisVisitor {
     }
 
     private Void visitClassDecl(JmmNode classNode, SymbolTable table) {
-        // Verifica duplicatas entre os campos
         Set<String> seen = new HashSet<>();
         List<String> duplicates = new ArrayList<>();
         for (var field : table.getFields()) {
@@ -42,9 +40,7 @@ public class DuplicatedDeclarations extends AnalysisVisitor {
                     null
             ));
         }
-        // Verifica duplicatas entre os imports (se necessário)
-        // ...
-        // Verifica duplicatas entre os métodos
+
         seen.clear();
         duplicates.clear();
         for (var method : table.getMethods()) {
@@ -67,7 +63,6 @@ public class DuplicatedDeclarations extends AnalysisVisitor {
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
         currentMethod = method.get("name");
-        // Verifica parâmetros duplicados
         Set<String> seenParams = new HashSet<>();
         List<String> dupParams = new ArrayList<>();
         for (var param : table.getParameters(currentMethod)) {
@@ -85,7 +80,6 @@ public class DuplicatedDeclarations extends AnalysisVisitor {
                     null
             ));
         }
-        // Verifica variáveis locais duplicadas
         Set<String> seenLocals = new HashSet<>();
         List<String> dupLocals = new ArrayList<>();
         for (var local : table.getLocalVariables(currentMethod)) {

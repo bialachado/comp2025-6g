@@ -167,13 +167,27 @@ public class TypeUtils {
     public boolean isAssignable(Type target, Type source) {
         if (target.equals(source)) return true;
 
-        if (!source.isArray() && !target.isArray()
-                && source.getName().equals(table.getClassName())
-                && target.getName().equals(table.getSuper())) {
-            return true;
+        if (!target.isArray() && !source.isArray()) {
+            if (source.getName().equals(table.getClassName()) && target.getName().equals(table.getSuper())) {
+                return true;
+            }
+
+            boolean sourceImported = isImported(source);
+            boolean targetImported = isImported(target);
+
+            if (sourceImported && targetImported) {
+                return true;
+            }
         }
 
         return false;
+    }
+
+
+    public boolean isImported(Type type) {
+        String name = type.getName();
+        return table.getImports().stream().anyMatch(imp -> imp.equals(name) || imp.endsWith("." + name)
+        );
     }
 
 
