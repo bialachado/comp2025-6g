@@ -17,6 +17,13 @@ public class TypeUtils {
         this.table = (JmmSymbolTable) table;
     }
 
+    private String currentMethod;
+
+    public void setCurrentMethod(String methodName) {
+        this.currentMethod = methodName;
+    }
+
+
     // Métodos para criar tipos básicos
     public static Type newIntType() {
         return new Type("int", false);
@@ -59,15 +66,13 @@ public class TypeUtils {
     /**
      * Determina o tipo de uma expressão na AST.
      */
-
-    //nota ainda não percebi como fazer a parte para o bool e para a string pq n exitem types para eles
     public Type getExprType(JmmNode expr) {
         var kind = Kind.fromString(expr.getKind());
 
         return switch (kind) {
             case BINARY_EXPR -> getBinaryExprType(expr);
             case VAR_REF_EXPR, IDENTIFIER -> getVariableType(expr.get("name"));
-            //case FUNC_EXPR -> getFuncExprType(expr, table);
+            case FUNC_EXPR -> getFuncExprType(expr);
             case PARAM -> getParameterType(expr);
             case NEW_OBJECT -> getNewExprType(expr);
             case ARRAY_LITERAL, ARRAY_DECLARATION -> new Type("int", true);
@@ -83,6 +88,18 @@ public class TypeUtils {
      * Obtém o tipo de uma variável através da tabela de símbolos.
      */
     public Type getVariableType(String varName) {
+        if (currentMethod != null) {
+            for (var localVar : table.getLocalVariables(currentMethod)) {
+                if (localVar.getName().equals(varName)) {
+                    return localVar.getType();
+                }
+            }
+            for (var param : table.getParameters(currentMethod)) {
+                if (param.getName().equals(varName)) {
+                    return param.getType();
+                }
+            }
+        }
         for (var method : table.getMethods()) {
             for (var localVar : table.getLocalVariables(method)) {
                 if (localVar.getName().equals(varName)) {
@@ -90,7 +107,6 @@ public class TypeUtils {
                 }
             }
         }
-
         for (var method : table.getMethods()) {
             for (var param : table.getParameters(method)) {
                 if (param.getName().equals(varName)) {
@@ -98,14 +114,12 @@ public class TypeUtils {
                 }
             }
         }
-
         for (var field : table.getFields()) {
             if (field.getName().equals(varName)) {
                 return field.getType();
             }
         }
         return null;
-        // throw new RuntimeException("Variável não encontrada: " + varName);
     }
 
     /**
@@ -161,5 +175,23 @@ public class TypeUtils {
 
         return false;
     }
+
+
+    private Type getFuncExprType(JmmNode funcExpr) {
+        var methodName = funcExpr.get("name");
+
+        if (methodName.equals("length")) {
+            return new Type("int", false);
+        }
+
+        for (var method : table.getMethods()) {
+            if (method.equals(methodName)) {
+                return table.getReturnType(method);
+            }
+        }
+
+        return new Type("any", false);
+    }
+
 
 }

@@ -11,11 +11,22 @@ import pt.up.fe.comp2025.ast.TypeUtils;
 
 public class Conditions extends AnalysisVisitor {
 
+    private String currentMethod;
+    private TypeUtils typeUtils;
+
     @Override
     public void buildVisitor() {
+        addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
         addVisit(Kind.WHILE_STMT, this::verifyWhileStatement);
         addVisit(Kind.IF_STMT, this::verifyIfStatement);
         addVisit(Kind.EXPR_STMT, this::verifyExprStatement);
+    }
+
+    private Void visitMethodDecl(JmmNode method, SymbolTable table) {
+        currentMethod = method.get("name");
+        typeUtils = new TypeUtils(table);
+        typeUtils.setCurrentMethod(currentMethod);
+        return null;
     }
 
     private Void verifyWhileStatement(JmmNode node, SymbolTable table) {
@@ -48,7 +59,6 @@ public class Conditions extends AnalysisVisitor {
     }
 
     private Void verifyBooleanCondition(JmmNode stmt, SymbolTable table, JmmNode condition, String context) {
-        TypeUtils typeUtils = new TypeUtils(table);
         Type type = typeUtils.getExprType(condition);
 
         if (!type.getName().equals("boolean")) {

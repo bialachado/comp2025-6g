@@ -24,6 +24,7 @@ public class UndeclaredMethod extends AnalysisVisitor {
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
         typeUtils = new TypeUtils(table);
+        typeUtils.setCurrentMethod(method.get("name"));
         return null;
     }
 

@@ -184,7 +184,7 @@ public class JmmSymbolTableBuilder {
             case "Int":
                 typeName = "int";
                 break;
-            case "IntArray":
+            case "IntArray", "IntVarargs":
                 typeName = "int";
                 isArray = true;
                 break;

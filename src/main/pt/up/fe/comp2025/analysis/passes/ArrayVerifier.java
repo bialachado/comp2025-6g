@@ -22,11 +22,12 @@ public class ArrayVerifier extends AnalysisVisitor {
 
 
     private String currentMethod;
+    private TypeUtils typeUtils;
 
     @Override
     public void buildVisitor() {
 
-        //addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
+        addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
         addVisit(Kind.ASSIGMNENT, this::verifyAssignment);
         addVisit(Kind.ARRAY_SUBSCRIPT, this::ArrayAccess);
         addVisit(Kind.ARRAY_LITERAL, this::verifyTypeArray);
@@ -35,6 +36,8 @@ public class ArrayVerifier extends AnalysisVisitor {
 
     private Void visitMethodDecl(JmmNode method, SymbolTable table) {
         currentMethod = method.get("name");
+        typeUtils = new TypeUtils(table);
+        typeUtils.setCurrentMethod(currentMethod);
         return null;
     }
 
@@ -74,13 +77,20 @@ public class ArrayVerifier extends AnalysisVisitor {
         JmmNode declaredArray = arrayAccess.getChild(0);
         JmmNode arrayExpr = arrayAccess.getChild(1);
 
-        TypeUtils typeUtils = new TypeUtils(table);
+        Type indexType = typeUtils.getExprType(arrayExpr);
+        Type declaredType;
+        if (declaredArray.getKind().equals("VarRefExpr")) {
+            declaredType = typeUtils.getVariableType(declaredArray.get("name"));
+            if (declaredType == null) {
+                declaredType = typeUtils.getExprType(declaredArray);
+            }
+        } else {
+            declaredType = typeUtils.getExprType(declaredArray);
+        }
 
-        Type arrayType = typeUtils.getExprType(arrayExpr);
-        Type declaredType = typeUtils.getExprType(declaredArray);
-        if (!Objects.equals(arrayType.getName(), "int")) {
+        if (!indexType.getName().equals("int") || indexType.isArray()) {
             var message = String.format(
-                    "Array access '%s' is not an expression of type integer.", arrayAccess
+                    "Array access index must be an integer, got '%s'.", indexType.getName()
             );
             addReport(Report.newError(
                     Stage.SEMANTIC,
@@ -89,7 +99,9 @@ public class ArrayVerifier extends AnalysisVisitor {
                     message,
                     null)
             );
-        } else if (!declaredType.isArray()) {
+        }
+
+        if (!declaredType.isArray()) {
             var message = String.format(
                     "Array access '%s' is not an array.", arrayAccess
             );
@@ -111,7 +123,6 @@ public class ArrayVerifier extends AnalysisVisitor {
         JmmNode leftSide = assignment.getChild(0);
         JmmNode rightSide = assignment.getChild(1);
 
-        TypeUtils typeUtils = new TypeUtils(table);
         Type leftType = typeUtils.getExprType(leftSide);
         Type rightType = typeUtils.getExprType(rightSide);
 
