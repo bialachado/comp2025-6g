@@ -17,7 +17,7 @@ import java.util.Objects;
  * Array cannot be used in arithmetic operations (e.g. array1 + array2 is an error)
  * Array access is done over an array
  * Array access index is an expression of type integer
-*/
+ */
 public class ArrayVerifier extends AnalysisVisitor {
 
 
@@ -39,21 +39,20 @@ public class ArrayVerifier extends AnalysisVisitor {
     }
 
 
-
     private Void verifyTypeArray(JmmNode node, SymbolTable table) {
 
-        List<JmmNode> elements= node.getChildren();
+        List<JmmNode> elements = node.getChildren();
 
-        if(elements.isEmpty()){
+        if (elements.isEmpty()) {
             return null;
         }
 
         TypeUtils typeUtils = new TypeUtils(table);
         Type firstType = typeUtils.getExprType(elements.get(0));
         String expectedType = firstType.getName();
-        for(JmmNode element : elements){
+        for (JmmNode element : elements) {
             Type type = typeUtils.getExprType(element);
-            if(!Objects.equals(type.getName(), expectedType)){
+            if (!Objects.equals(type.getName(), expectedType)) {
                 var message = String.format(
                         "Array contains mixed types. Expected '%s', but found '%s'.", expectedType, type.getName()
                 );
@@ -68,7 +67,6 @@ public class ArrayVerifier extends AnalysisVisitor {
         }
         return null;
     }
-
 
 
     private Void ArrayAccess(JmmNode arrayAccess, SymbolTable table) {
@@ -91,8 +89,7 @@ public class ArrayVerifier extends AnalysisVisitor {
                     message,
                     null)
             );
-        }
-        else if (!declaredType.isArray()) {
+        } else if (!declaredType.isArray()) {
             var message = String.format(
                     "Array access '%s' is not an array.", arrayAccess
             );
@@ -105,13 +102,11 @@ public class ArrayVerifier extends AnalysisVisitor {
             );
         }
 
-            return null;
+        return null;
     }
 
 
-
-
-    private Void verifyAssignment(JmmNode assignment, SymbolTable table){
+    private Void verifyAssignment(JmmNode assignment, SymbolTable table) {
 
         JmmNode leftSide = assignment.getChild(0);
         JmmNode rightSide = assignment.getChild(1);
@@ -120,7 +115,7 @@ public class ArrayVerifier extends AnalysisVisitor {
         Type leftType = typeUtils.getExprType(leftSide);
         Type rightType = typeUtils.getExprType(rightSide);
 
-        if(!leftType.getName().equals(rightType.getName()) || leftType.isArray() != rightType.isArray()){
+        if (!typeUtils.isAssignable(leftType, rightType)) {
             var message = String.format(
                     "'%s' does not have the same type as '%s'.", leftType.getName(), rightType.getName()
             );

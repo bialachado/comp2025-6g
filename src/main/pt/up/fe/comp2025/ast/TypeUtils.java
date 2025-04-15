@@ -148,4 +148,18 @@ public class TypeUtils {
             default -> throw new RuntimeException("Operador não suportado: " + op);
         };
     }
+
+
+    public boolean isAssignable(Type target, Type source) {
+        if (target.equals(source)) return true;
+
+        if (!source.isArray() && !target.isArray()
+                && source.getName().equals(table.getClassName())
+                && target.getName().equals(table.getSuper())) {
+            return true;
+        }
+
+        return false;
+    }
+
 }

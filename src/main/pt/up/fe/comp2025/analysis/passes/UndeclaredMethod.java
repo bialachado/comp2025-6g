@@ -28,21 +28,17 @@ public class UndeclaredMethod extends AnalysisVisitor {
     }
 
     private Void visitStaticMethodCall(JmmNode staticCall, SymbolTable table) {
-        // Se o nó não tiver atributo 'caller', ignoramos (pode ser outra forma de chamada)
         if (!staticCall.hasAttribute("caller"))
             return null;
 
         String caller = staticCall.get("caller");
         String methodName = staticCall.get("name");
 
-        // Obtém o tipo da variável referenciada pelo caller
         Type callerType = typeUtils.getVariableType(caller);
         if (callerType == null) {
-            // Se a variável não foi declarada, outro pass (por exemplo, UndeclaredVariable) já deve reportar o erro
             return null;
         }
 
-        // Se o tipo do caller for a classe corrente, verificamos se o método existe
         if (callerType.getName().equals(table.getClassName())) {
             if (!table.getMethods().contains(methodName)) {
                 String message = String.format("Method '%s' does not exist.", methodName);
@@ -54,7 +50,6 @@ public class UndeclaredMethod extends AnalysisVisitor {
                         null));
             }
         }
-        // Caso o caller seja de uma classe importada, assumimos que a verificação de métodos não é responsabilidade do compilador
         return null;
     }
 }
