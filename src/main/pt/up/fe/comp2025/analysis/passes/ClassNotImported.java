@@ -16,7 +16,7 @@ public class ClassNotImported extends AnalysisVisitor {
         addVisit(Kind.CLASS_DECL, this::visitClassDecl);
         addVisit(Kind.VAR_DECL, this::visitVarDecl);
         addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
-        addVisit("StaticMethodCall", this::visitStaticMethodCall);
+        addVisit(Kind.STATIC_METHOD_CALL, this::visitStaticMethodCall);
     }
 
     private Void visitClassDecl(JmmNode classNode, SymbolTable table) {

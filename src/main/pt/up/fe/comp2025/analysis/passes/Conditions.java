@@ -42,6 +42,8 @@ public class Conditions extends AnalysisVisitor {
 
     private Void verifyExprStatement(JmmNode node, SymbolTable table) {
         var expr = node.getChild(0);
+        if (expr.getKind().equals("StaticMethodCall"))
+            return null;
         return verifyBooleanCondition(node, table, expr, "expression statement");
     }
 

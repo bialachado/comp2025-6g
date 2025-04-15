@@ -82,7 +82,7 @@ public class TypeUtils {
     /**
      * Obtém o tipo de uma variável através da tabela de símbolos.
      */
-    private Type getVariableType(String varName) {
+    public Type getVariableType(String varName) {
         for (var method : table.getMethods()) {
             for (var localVar : table.getLocalVariables(method)) {
                 if (localVar.getName().equals(varName)) {
