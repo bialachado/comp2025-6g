@@ -32,9 +32,7 @@ public class Conditions extends AnalysisVisitor {
             var child = node.getChild(i);
             if (child.getKind().equals("ELSE")) {
                 for (var elseStmt : child.getChildren()) {
-                    if (elseStmt.getKind().equals(Kind.IF_STMT)) {
-                        verifyIfStatement(elseStmt, table);
-                    }
+                    elseStmt.getKind();
                 }
             }
         }

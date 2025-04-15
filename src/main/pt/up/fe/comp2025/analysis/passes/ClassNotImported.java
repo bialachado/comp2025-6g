@@ -16,6 +16,7 @@ public class ClassNotImported extends AnalysisVisitor {
         addVisit(Kind.CLASS_DECL, this::visitClassDecl);
         addVisit(Kind.VAR_DECL, this::visitVarDecl);
         addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
+        addVisit("StaticMethodCall", this::visitStaticMethodCall);
     }
 
     private Void visitClassDecl(JmmNode classNode, SymbolTable table) {
@@ -81,6 +82,35 @@ public class ClassNotImported extends AnalysisVisitor {
                 Stage.SEMANTIC,
                 methodNode.getLine(),
                 methodNode.getColumn(),
+                message,
+                null
+        ));
+
+        return null;
+    }
+
+
+    private Void visitStaticMethodCall(JmmNode staticCall, SymbolTable table) {
+        if (!staticCall.hasAttribute("caller"))
+            return null;
+
+        String caller = staticCall.get("caller");
+        if (caller == null || caller.isEmpty())
+            return null;
+        if (Character.isLowerCase(caller.charAt(0)))
+            return null;
+        if (caller.equals(currentClass))
+            return null;
+
+        final String finalCaller = caller;
+        if (table.getImports().stream().anyMatch(imp -> imp.endsWith(finalCaller)))
+            return null;
+
+        String message = String.format("Class '%s' not imported.", caller);
+        addReport(Report.newError(
+                Stage.SEMANTIC,
+                staticCall.getLine(),
+                staticCall.getColumn(),
                 message,
                 null
         ));
