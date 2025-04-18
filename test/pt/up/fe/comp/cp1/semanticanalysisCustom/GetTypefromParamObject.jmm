@@ -1,0 +1,11 @@
+import X;
+import Y;
+
+class Z {
+
+    public X processObject(X x) {
+        x = new X();
+
+        return x;
+    }
+}

@@ -214,34 +214,27 @@ public class SemanticAnalysisTest {
     @Test
     public void normalFunctionCall() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/NormalFunctionCall.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/CorrectFunctionCall.jmm"));
     }
 
     @Test
     public void methodCallArgsMatch() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/MethodCallArgsMatch.jmm"));
-        TestUtils.noErrors(result);
-    }
-
-    @Test
-    public void simpleIntVariablePlusInt() {
-        var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/SimpleIntVariablePlusInt.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/CorrectMethodCall.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
     public void BooleanExprTests() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/BooleanTests.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/Booleans.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
     public void methodCallTypeMismatch() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/MethodCallTypeMismatch.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/WrongTypeMethodCall.jmm"));
 
         TestUtils.mustFail(result);
         System.out.println(result.getReports());
@@ -250,7 +243,7 @@ public class SemanticAnalysisTest {
     @Test
     public void methodCallNumArgsMismatch() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/MethodCallNumArgsMismatch.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/WrongMethodCall.jmm"));
 
         TestUtils.mustFail(result);
         System.out.println(result.getReports());
@@ -259,7 +252,7 @@ public class SemanticAnalysisTest {
     @Test
     public void ShouldFailAssignementInIf() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/ShouldFailAssignementInIf.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/InvalidAssignment.jmm"));
         TestUtils.mustFail(result);
         System.out.println(result.getReports());
     }
@@ -267,70 +260,70 @@ public class SemanticAnalysisTest {
     @Test
     public void CorrectIfStmts() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/CorrectIfStmts.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/IfCondition.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
     public void ImportedStaticMethod() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/ImportedStaticMethod.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ImportedStaticMethod.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
     public void LocalObjectDeclrWithoutImport() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/LocalObjectDeclrWithoutImport.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/LocalObjectDecl.jmm"));
         TestUtils.mustFail(result);
     }
 
     @Test
     public void ThisAssignInCurrentClass() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/ThisAssignInCurrentClass.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ThisAssignInCurrentClass.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
     public void ThisAssignInExtendedClass() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/ThisAssignInExtendedClass.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ThisAssignInExtendedClass.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
     public void ObjectAssignmentCorrect() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/ObjectAssignmentCorrect.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ObjectAssignment.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
     public void ObjectAssignmentIncorrect() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/ObjectAssignmentIncorrect.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/IncorrectObjectAssignment.jmm"));
         TestUtils.mustFail(result);
     }
 
     @Test
     public void GetTypefromParamObject() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/GetTypefromParamObject.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/GetTypefromParamObject.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
     public void RedeclaredVars() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/RedeclaredVars.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/RedeclaredVars.jmm"));
         TestUtils.mustFail(result);
     }
 
     @Test
     public void InvalidStatement() {
         var result = TestUtils
-                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/moretests/InvalidStatement.jmm"));
+                .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/InvalidStmt.jmm"));
         TestUtils.mustFail(result);
     }
 

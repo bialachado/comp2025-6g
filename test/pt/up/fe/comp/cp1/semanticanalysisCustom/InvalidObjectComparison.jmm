@@ -1,0 +1,16 @@
+class InvalidObjectComparison {
+
+    public static void main(String[] args) {
+
+    }
+
+    public int testComparison() {
+        A a;
+
+        if (a > a) {
+        } else {
+        }
+
+        return 0;
+    }
+}

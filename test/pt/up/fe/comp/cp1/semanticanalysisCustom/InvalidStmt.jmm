@@ -1,13 +1,13 @@
-import Table;
 import A;
+import B;
 
-class SymbolTable extends Table {
+class Invalid extends A {
     public int method1() {
 
-        Table a;
+        A a;
         true;
         this;
-        2+2;
+        4+5;
 
         return 0;
     }

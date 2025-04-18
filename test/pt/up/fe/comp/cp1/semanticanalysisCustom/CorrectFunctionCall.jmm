@@ -1,0 +1,17 @@
+class FunctionExample {
+
+    public static void main(String[] args) {
+
+    }
+
+    public int addTwo(int num) {
+        return num + 2;
+    }
+
+    public int callAddTwo() {
+        int result;
+        result = this.addTwo(20);
+
+        return result;
+    }
+}

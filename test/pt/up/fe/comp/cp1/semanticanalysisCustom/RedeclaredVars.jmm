@@ -1,0 +1,11 @@
+import X;
+import Y;
+
+class Test {
+    public X foo(Y x) {
+        X x;
+        X x;
+        x = new X();
+        return x;
+    }
+}

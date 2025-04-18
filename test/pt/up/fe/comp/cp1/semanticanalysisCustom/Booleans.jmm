@@ -1,0 +1,22 @@
+import B;
+
+class Booleans {
+
+    public boolean testConditions() {
+        boolean var1;
+        boolean var2;
+        boolean var3;
+        boolean var4;
+        boolean var5;
+        boolean var6;
+
+        var1 = false && true;
+        var2 = false && true && true;
+        var3 = false && true && var1 || false;
+        var4 = false || var4 || true;
+        var5 = false || false && true || false && true || false;
+        var6 = false || var5;
+
+        return var6;
+    }
+}

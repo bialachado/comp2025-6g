@@ -1,0 +1,10 @@
+import N;
+
+class Test {
+    int executeMethod(int input) {
+        N instance;
+        instance = N.invoke();
+        instance.performAction(input);
+        return 0;
+    }
+}

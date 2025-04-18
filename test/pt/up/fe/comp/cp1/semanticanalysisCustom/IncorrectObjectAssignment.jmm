@@ -1,0 +1,20 @@
+import A;
+
+class ObjectAssignmentTest extends A {
+
+    public static void main(String[] args) {
+
+    }
+
+    public ObjectAssignmentTest assignObject() {
+        ObjectAssignmentTest testObject;
+        A anotherObject;
+
+        testObject = new ObjectAssignmentTest();
+        anotherObject = new A();
+
+        testObject = anotherObject;
+
+        return testObject;
+    }
+}

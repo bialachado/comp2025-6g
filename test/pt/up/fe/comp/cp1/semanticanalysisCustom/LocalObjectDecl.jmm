@@ -1,0 +1,8 @@
+class ObjectTest {
+    public int testMethod() {
+        X x;
+        x = this;
+
+        return -1;
+    }
+}

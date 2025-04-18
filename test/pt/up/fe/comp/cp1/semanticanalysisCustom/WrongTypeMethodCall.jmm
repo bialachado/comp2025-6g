@@ -1,0 +1,16 @@
+import B.bar;
+
+class MethodExample {
+    int field1;
+    boolean field2;
+    MethodExample field3;
+
+    public int calculate(int value){
+        return value;
+    }
+
+    public int execute() {
+        this.calculate(true);
+        return 9;
+    }
+}

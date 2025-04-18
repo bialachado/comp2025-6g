@@ -1,0 +1,9 @@
+import TestClass;
+
+class ExtendedTestClass extends TestClass {
+    public int assignThis() {
+        TestClass obj;
+        obj = this;
+        return 0;
+    }
+}

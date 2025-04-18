@@ -1,0 +1,17 @@
+class ObjectComparison {
+
+    public static void main(String[] args) {
+
+    }
+
+    public int checkEquality() {
+        CustomObject obj1;
+        CustomDiffObject obj2;
+
+        if (obj1 == obj2) {
+        } else {
+        }
+
+        return 0;
+    }
+}
