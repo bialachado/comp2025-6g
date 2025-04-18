@@ -69,7 +69,7 @@ varDecl
 
 // Declaração de métodos, incluindo construtores e métodos principais
 methodDecl locals[boolean isPublic=false, boolean isMain=false]
-    : (PUBLIC {$isPublic=true;})? STATIC? type name=ID
+    : (PUBLIC {$isPublic=true;})? type name=ID
         '(' params? ')'
         '{' (varDecl)* (stmt)* returnStmt '}' #MethodHasReturn
     | (PUBLIC {$isPublic=true;})? STATIC VOID name='main' {$isMain=true;}

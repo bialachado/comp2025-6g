@@ -1,0 +1,7 @@
+import M;
+class A {
+    int m() {
+        M.foo();
+        return 0;
+    }
+}

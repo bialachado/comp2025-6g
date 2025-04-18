@@ -15,102 +15,128 @@ import java.util.List;
 public class MethodsVerifier extends AnalysisVisitor {
 
     private String currentMethod;
+    private String className;
     private TypeUtils typeUtils;
 
     @Override
     public void buildVisitor() {
+        addVisit(Kind.CLASS_DECL, this::visitClassDecl);
         addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
-        addVisit(Kind.FUNC_EXPR, this::visitFunctionCall);
+        addVisit(Kind.FUNC_EXPR, this::visitInstanceCall);
+        addVisit(Kind.STATIC_METHOD_CALL, this::visitStaticCall);
     }
 
-    private Void visitMethodDecl(JmmNode method, SymbolTable table) {
-        currentMethod = method.get("name");
+    private Void visitClassDecl(JmmNode cd, SymbolTable table) {
+        className = cd.get("name");
+        return null;
+    }
+
+    private Void visitMethodDecl(JmmNode md, SymbolTable table) {
+        currentMethod = md.get("name");
         typeUtils = new TypeUtils(table);
         typeUtils.setCurrentMethod(currentMethod);
         return null;
     }
 
-    private Void visitFunctionCall(JmmNode funcCall, SymbolTable table) {
-        String methodName = funcCall.get("name");
-        JmmNode caller = funcCall.getChild(0);
+    private Void visitInstanceCall(JmmNode call, SymbolTable table) {
+        JmmNode caller = call.getChild(0);
+        String method = call.get("name");
         Type callerType = typeUtils.getExprType(caller);
 
-        boolean methodExistsLocally = table.getMethods().contains(methodName);
+        boolean allowed =
+                table.getMethods().contains(method) ||
+                        callerType.getName().equals(className) ||
+                        (!table.getSuper().isEmpty() && callerType.getName().equals(table.getSuper())) ||
+                        table.getImports().stream().anyMatch(imp -> imp.endsWith(callerType.getName()));
 
-        String callerClassName = callerType.getName();
-        String thisClassName = table.getClassName();
-        String superClassName = table.getSuper();
-
-        boolean isCallingOnThisOrSuper = callerClassName.equals(thisClassName) || (!superClassName.isEmpty() && callerClassName.equals(superClassName));
-
-        boolean methodFromImport = table.getImports().stream().anyMatch(imp -> imp.endsWith(callerClassName));
-
-        if (!methodExistsLocally && !isCallingOnThisOrSuper && !methodFromImport) {
+        if (!allowed) {
             addReport(Report.newError(
                     Stage.SEMANTIC,
-                    funcCall.getLine(),
-                    funcCall.getColumn(),
-                    "Method '" + methodName + "' does not exist.",
+                    call.getLine(),
+                    call.getColumn(),
+                    "Method '" + method + "' does not exist.",
                     null
             ));
             return null;
         }
 
-        List<Symbol> expectedParams = table.getParameters(methodName);
-        List<JmmNode> actualArgs = funcCall.getChildren().subList(1, funcCall.getNumChildren());
+        List<Symbol> params = table.getParameters(method);
+        List<JmmNode> args = call.getChildren().subList(1, call.getNumChildren());
+        verifyArguments(call, method, params, args);
+        return null;
+    }
 
-        boolean hasVarargs = !expectedParams.isEmpty() && expectedParams.getLast().getType().isArray();
+    private Void visitStaticCall(JmmNode call, SymbolTable table) {
+        String caller = call.get("caller");
+        String method = call.get("name");
 
-        int fixedParamCount = hasVarargs ? expectedParams.size() - 1 : expectedParams.size();
-
-        if (actualArgs.size() < fixedParamCount || (!hasVarargs && actualArgs.size() != expectedParams.size())) {
-            addReport(Report.newError(
-                    Stage.SEMANTIC,
-                    funcCall.getLine(),
-                    funcCall.getColumn(),
-                    "Wrong number of arguments for method " + methodName,
-                    null
-            ));
+        if (!caller.equals(className) || !table.getMethods().contains(method)) {
             return null;
         }
 
-        for (int i = 0; i < fixedParamCount; i++) {
-            Type expected = expectedParams.get(i).getType();
-            Type actual = typeUtils.getExprType(actualArgs.get(i));
-            if (!typeUtils.isAssignable(expected, actual)) {
-                addReport(Report.newError(
-                        Stage.SEMANTIC,
-                        funcCall.getLine(),
-                        funcCall.getColumn(),
-                        "Wrong argument type at position " + (i + 1) + " in method " + methodName +
-                                ": expected " + expected.getName() + " but got " + actual.getName(),
-                        null
-                ));
-                return null;
+        List<Symbol> params = table.getParameters(method);
+        List<JmmNode> args = call.getChildren();
+        verifyArguments(call, method, params, args);
+        return null;
+    }
+
+    private void verifyArguments(JmmNode call, String method,
+                                 List<Symbol> params, List<JmmNode> args) {
+        boolean hasVarargs = !params.isEmpty() && params.get(params.size() - 1).getType().isArray();
+        int fixedCount = hasVarargs ? params.size() - 1 : params.size();
+
+        if (args.size() < fixedCount ||
+                (!hasVarargs && args.size() != params.size())) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    call.getLine(),
+                    call.getColumn(),
+                    "Wrong number of arguments for method " + method,
+                    null
+            ));
+            return;
+        }
+
+        for (int i = 0; i < fixedCount; i++) {
+            Type exp = params.get(i).getType();
+            Type act = typeUtils.getExprType(args.get(i));
+            if (!typeUtils.isAssignable(exp, act)) {
+                reportArgError(call, method, i + 1, exp, act);
+                return;
             }
         }
 
         if (hasVarargs) {
-            Type varargArrayType = expectedParams.getLast().getType();
-            Type varargElementType = new Type(varargArrayType.getName(), false);
-
-            for (int i = fixedParamCount; i < actualArgs.size(); i++) {
-                Type actual = typeUtils.getExprType(actualArgs.get(i));
-                if (!typeUtils.isAssignable(varargElementType, actual)) {
-                    addReport(Report.newError(
-                            Stage.SEMANTIC,
-                            funcCall.getLine(),
-                            funcCall.getColumn(),
-                            "Wrong vararg argument at position " + (i + 1) +
-                                    ": expected " + varargElementType.getName() +
-                                    " but got " + actual.getName(),
-                            null
-                    ));
-                    return null;
+            Type elemType = new Type(params.get(params.size() - 1).getType().getName(), false);
+            for (int i = fixedCount; i < args.size(); i++) {
+                Type act = typeUtils.getExprType(args.get(i));
+                if (!typeUtils.isAssignable(elemType, act)) {
+                    reportVarargError(call, i + 1, elemType, act);
+                    return;
                 }
             }
         }
+    }
 
-        return null;
+    private void reportArgError(JmmNode call, String method, int pos, Type exp, Type act) {
+        addReport(Report.newError(
+                Stage.SEMANTIC,
+                call.getLine(),
+                call.getColumn(),
+                String.format("Wrong argument at position %d in %s: expected %s, got %s",
+                        pos, method, exp.getName(), act.getName()),
+                null
+        ));
+    }
+
+    private void reportVarargError(JmmNode call, int pos, Type exp, Type act) {
+        addReport(Report.newError(
+                Stage.SEMANTIC,
+                call.getLine(),
+                call.getColumn(),
+                String.format("Wrong vararg at position %d: expected %s, got %s",
+                        pos, exp.getName(), act.getName()),
+                null
+        ));
     }
 }

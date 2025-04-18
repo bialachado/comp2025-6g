@@ -205,34 +205,28 @@ public class SemanticAnalysisTest {
         TestUtils.noErrors(result);
     }
 
-
-
-    /* ********************************************************
-     * TESTS THAT NEED TO BE REFRACTORED
-     * ******************************************************** */
-
     @Test
-    public void normalFunctionCall() {
+    public void CorrectFunctionCall() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/CorrectFunctionCall.jmm"));
     }
 
     @Test
-    public void methodCallArgsMatch() {
+    public void CorrectMethodCall() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/CorrectMethodCall.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
-    public void BooleanExprTests() {
+    public void Booleans() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/Booleans.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
-    public void methodCallTypeMismatch() {
+    public void WrongTypeMethodCall() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/WrongTypeMethodCall.jmm"));
 
@@ -241,7 +235,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void methodCallNumArgsMismatch() {
+    public void WrongMethodCall() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/WrongMethodCall.jmm"));
 
@@ -250,7 +244,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void ShouldFailAssignementInIf() {
+    public void InvalidAssignment() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/InvalidAssignment.jmm"));
         TestUtils.mustFail(result);
@@ -258,7 +252,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void CorrectIfStmts() {
+    public void IfCondition() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/IfCondition.jmm"));
         TestUtils.noErrors(result);
@@ -272,7 +266,7 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void LocalObjectDeclrWithoutImport() {
+    public void LocalObjectDecl() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/LocalObjectDecl.jmm"));
         TestUtils.mustFail(result);
@@ -293,14 +287,14 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void ObjectAssignmentCorrect() {
+    public void ObjectAssignment() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ObjectAssignment.jmm"));
         TestUtils.noErrors(result);
     }
 
     @Test
-    public void ObjectAssignmentIncorrect() {
+    public void IncorrectObjectAssignment() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/IncorrectObjectAssignment.jmm"));
         TestUtils.mustFail(result);
@@ -321,10 +315,158 @@ public class SemanticAnalysisTest {
     }
 
     @Test
-    public void InvalidStatement() {
+    public void InvalidStmt() {
         var result = TestUtils
                 .analyse(SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/InvalidStmt.jmm"));
         TestUtils.mustFail(result);
+    }
+
+
+    // 1. Erros esperados (mustFail)
+    @Test
+    public void IntPlusBoolean() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/IntPlusBoolean.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ArrayPlusInt() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ArrayPlusInt.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void NonArrayAccess() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/NonArrayAccess.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ArrayIndexNotInt() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ArrayIndexNotInt.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void AssignmentTypeMismatch() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/AssignmentTypeMismatch.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void NonBooleanCondition() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/NonBooleanCondition.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ThisInStaticContext() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ThisInStaticContext.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ReturnVarargsType() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ReturnVarargsType.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ParamVarargsNotLast() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ParamVarargsNotLast.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void VarDeclVarargs() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/VarDeclVarargs.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ArrayInitWrongType() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ArrayInitWrongType.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ArrayInitInNonArray() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ArrayInitInNonArray.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void DuplicateLocalVar() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/DuplicateLocalVar.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void CallNonexistentMethod() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/CallNonexistentMethod.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void ImportedChainedCallError() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ImportedChainedCallError.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+
+    // 2. Casos sem erros (mustPass)
+    @Test
+    public void ThisAsObjectOk() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ThisAsObjectOk.jmm")
+        );
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void CallInheritedFromImportedOk() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/CallInheritedFromImportedOk.jmm")
+        );
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void ImportedStaticCallOk() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ImportedStaticCallOk.jmm")
+        );
+        TestUtils.noErrors(result);
     }
 
 }

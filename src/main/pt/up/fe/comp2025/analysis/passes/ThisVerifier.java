@@ -15,11 +15,15 @@ public class ThisVerifier extends AnalysisVisitor {
     private String currentClass;
     private String superClass;
     private TypeUtils typeUtils;
+    private boolean isStaticMethod;
 
     @Override
     public void buildVisitor() {
         addVisit(Kind.CLASS_DECL, this::visitClassDecl);
         addVisit(Kind.ASSIGMNENT, this::visitAssignment);
+        addVisit(Kind.METHOD_HAS_RETURN, this::visitMethodDecl);
+        addVisit(Kind.METHOD_DOES_NOT_HAVE_RETURN, this::visitMethodDecl);
+        addVisit(Kind.OBJECT, this::visitThis);
     }
 
     private Void visitClassDecl(JmmNode classNode, SymbolTable table) {
@@ -51,6 +55,24 @@ public class ThisVerifier extends AnalysisVisitor {
                 null
         ));
 
+        return null;
+    }
+
+    private Void visitMethodDecl(JmmNode methodDecl, SymbolTable table) {
+        isStaticMethod = Boolean.parseBoolean(methodDecl.get("isMain"));
+        return null;
+    }
+
+    private Void visitThis(JmmNode thisNode, SymbolTable table) {
+        if (isStaticMethod) {
+            addReport(Report.newError(
+                    Stage.SEMANTIC,
+                    thisNode.getLine(),
+                    thisNode.getColumn(),
+                    "Cannot use 'this' in a static context.",
+                    null
+            ));
+        }
         return null;
     }
 }

@@ -1,0 +1,6 @@
+import B;
+class A extends B {
+    B f() {
+        return this;
+    }
+}

@@ -1,0 +1,8 @@
+import Super;
+
+class A extends Super {
+    int m() {
+        Super.inherited();
+        return 0;
+    }
+}

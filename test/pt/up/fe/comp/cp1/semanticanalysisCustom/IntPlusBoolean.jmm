@@ -1,0 +1,6 @@
+class A {
+    int f() {
+        boolean b;
+        return 1 + b;
+    }
+}

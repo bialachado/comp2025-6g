@@ -1,0 +1,6 @@
+import M;
+class A {
+    void m() {
+        M.foo().bar();
+    }
+}
