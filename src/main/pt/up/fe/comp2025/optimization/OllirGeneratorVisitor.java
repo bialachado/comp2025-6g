@@ -49,7 +49,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(RETURN_STMT, this::visitReturn);
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
 
-//        setDefaultVisit(this::defaultVisit);
+        setDefaultVisit(this::defaultVisit);
     }
 
 
@@ -135,15 +135,17 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(name);
 
         // params
-        // TODO: Hardcoded for a single parameter, needs to be expanded
-        var paramsCode = visit(node.getChild(1));
-        code.append("(" + paramsCode + ")");
+        var paramList = node.getChildren(PARAM).stream()
+                .map(p -> visit(p))
+                .collect(Collectors.joining(", "));
+
+        code.append("(").append(paramList).append(")");
 
         // type
-        // TODO: Hardcoded for int, needs to be expanded
-        var retType = ".i32";
-        code.append(retType);
+        var retType = types.getExprType(node.getChild(0));
+        code.append(ollirTypes.toOllirType(retType));
         code.append(L_BRACKET);
+        code.append(NL);
 
 
         // rest of its children stmts
@@ -165,16 +167,24 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         code.append(NL);
         code.append(table.getClassName());
-        
+
         code.append(L_BRACKET);
         code.append(NL);
+        code.append(NL);
+
+        for (var field : table.getFields()) {
+            code.append("    .field ")
+                    .append(field.getName())
+                    .append(ollirTypes.toOllirType(field.getType()))
+                    .append(";").append(NL);
+        }
         code.append(NL);
 
         code.append(buildConstructor());
         code.append(NL);
 
         for (var child : node.getChildren(METHOD_DECL)) {
-            var result = visit(child);
+            var result = visit(child, null);
             code.append(result);
         }
 

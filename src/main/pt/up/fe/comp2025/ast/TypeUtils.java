@@ -67,22 +67,49 @@ public class TypeUtils {
      * Determina o tipo de uma expressão na AST.
      */
     public Type getExprType(JmmNode expr) {
-        var kind = Kind.fromString(expr.getKind());
+        String kind = expr.getKind();
 
-        return switch (kind) {
-            case BINARY_EXPR -> getBinaryExprType(expr);
-            case VAR_REF_EXPR, IDENTIFIER -> getVariableType(expr.get("name"));
-            case FUNC_EXPR -> getFuncExprType(expr);
-            case STATIC_METHOD_CALL -> getStaticMethodCallType(expr);
-            case PARAM -> getParameterType(expr);
-            case NEW_OBJECT -> getNewExprType(expr);
-            case ARRAY_LITERAL, ARRAY_DECLARATION -> new Type("int", true);
-            case INTEGER_LITERAL, ARRAY_SUBSCRIPT -> new Type("int", false);
-            case BOOLEAN_LITERAL, NEGATION -> new Type("boolean", false);
-            case OBJECT -> new Type(table.getClassName(), false);
-            case PARENTHESES, ASSIGMNENT -> getExprType(expr.getChild(0));
-            default -> new Type("unknown", false); // Em vez de lançar exceção, retorna um tipo genérico
-        };
+        // Casos explícitos para nós de tipo
+        switch (kind) {
+            case "Int":
+                return new Type("int", false);
+            case "Boolean":
+                return new Type("boolean", false);
+            case "IntArray":
+            case "ArrayInit":
+            case "ArrayDeclaration":
+            case "ArrayLiteral":
+                return new Type("int", true);
+            case "Type":
+                String name = expr.get("name");
+                boolean isArray = expr.hasAttribute("isArray") && Boolean.parseBoolean(expr.get("isArray"));
+                return new Type(name, isArray);
+            case "IntegerLiteral":
+                return new Type("int", false);
+            case "BooleanLiteral":
+                return new Type("boolean", false);
+            case "VarRefExpr":
+            case "Identifier":
+                return getVariableType(expr.get("name"));
+            case "BinaryExpr":
+                return getBinaryExprType(expr);
+            case "UnaryExpr":
+            case "Negation":
+                return new Type("boolean", false);
+            case "FuncExpr":
+                return getFuncExprType(expr);
+            case "StaticMethodCall":
+                return getStaticMethodCallType(expr);
+            case "NewObject":
+                return new Type(expr.get("name"), false);
+            case "Object":
+                return new Type(table.getClassName(), false);
+            case "Parentheses":
+            case "Assignment":
+                return getExprType(expr.getChild(0));
+            default:
+                throw new RuntimeException("Unsupported node kind for getExprType: " + kind);
+        }
     }
 
     /**

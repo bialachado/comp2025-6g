@@ -46,9 +46,22 @@ public class OptUtils {
     }
 
     public String toOllirType(Type type) {
-        return toOllirType(type.getName());
-    }
+        String suffix;
 
+        if (type.isArray()) {
+            suffix = ".array" + toOllirType(new Type(type.getName(), false));
+        } else {
+            switch (type.getName()) {
+                case "int" -> suffix = ".i32";
+                case "boolean" -> suffix = ".bool";
+                case "void" -> suffix = ".V";
+                default -> suffix = "." + type.getName(); // para objetos/classes
+            }
+        }
+
+        return suffix;
+    }
+    
     private String toOllirType(String typeName) {
 
         String type = "." + switch (typeName) {
