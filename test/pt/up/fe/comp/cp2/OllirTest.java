@@ -337,4 +337,185 @@ public class OllirTest {
         CpUtils.assertEquals("Number of array reads", 6, numArrayReads, result);
     }
 
+
+
+    /* ********************************************************
+     * PERSONAL TESTS
+     * ******************************************************** */
+
+    @Test
+    public void testSimpleClassToOllir() {
+        String code = """
+                    class Simple {
+                        public int test() {
+                            return 0;
+                        }
+                    }
+                """;
+
+        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
+
+        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
+
+        assert result.getOllirCode().contains(".method public test().i32");
+    }
+
+
+    @Test
+    public void testBooleanLiteral() {
+        String code = """
+                class BoolTest {
+                    public boolean foo() {
+                        return true;
+                    }
+                }
+                """;
+
+        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
+        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
+
+        assertTrue(result.getOllirCode().contains("ret.bool 1.bool;"));
+    }
+
+    @Test
+    public void testNegation() {
+        String code = """
+                class NegTest {
+                    public boolean foo() {
+                        return !false;
+                    }
+                }
+                """;
+
+        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
+        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
+
+        assertTrue(result.getOllirCode().contains("!.bool"));
+    }
+
+
+    @Test
+    public void testArraySubscript() {
+        String code = """
+                class SubscriptTest {
+                    public int foo() {
+                        int[] a;
+                        a = new int[3];
+                        return a[0];
+                    }
+                }
+                """;
+
+        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
+        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
+
+        assertTrue(result.getOllirCode().contains("[0.i32].i32"));
+    }
+
+    @Test
+    public void testArrayLiteral() {
+        String code = """
+                class ArrayLitTest {
+                    public int[] foo() {
+                        return [1, 2, 3];
+                    }
+                }
+                """;
+
+        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
+        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
+
+        assertTrue(result.getOllirCode().contains("new(array, 3.i32).array.i32"));
+        assertTrue(result.getOllirCode().contains("[0.i32].i32 :=.i32 1.i32;"));
+    }
+
+
+    @Test
+    public void testIfElse() {
+        String code = """
+                    class IfTest {
+                        public int foo() {
+                            int a;
+                            a = 0;
+                            if (1 < 2) {
+                                a = 10;
+                            } else {
+                                a = 20;
+                            }
+                            return a;
+                        }
+                    }
+                """;
+
+        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
+        System.out.println("OLLIR IF/ELSE:\n" + result.getOllirCode());
+
+        assertTrue(result.getOllirCode().contains("if"));
+        assertTrue(result.getOllirCode().contains("goto"));
+    }
+
+    @Test
+    public void testWhileLoop() {
+        String code = """
+                    class WhileTest {
+                        public int foo() {
+                            int i;
+                            i = 0;
+                            while (i < 3) {
+                                i = i + 1;
+                            }
+                            return i;
+                        }
+                    }
+                """;
+
+        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
+        System.out.println("OLLIR WHILE:\n" + result.getOllirCode());
+
+        assertTrue(result.getOllirCode().contains("Loop"));
+        assertTrue(result.getOllirCode().contains("goto"));
+    }
+
+    @Test
+    public void testInstanceMethodCall() {
+        String code = """
+                    class CallTest {
+                        public int bar() {
+                            return 42;
+                        }
+                
+                        public int foo() {
+                            return this.bar();
+                        }
+                    }
+                """;
+
+        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
+        System.out.println("OLLIR CALL:\n" + result.getOllirCode());
+
+        assertTrue(result.getOllirCode().contains("invokevirtual(this.CallTest, \"bar\")"));
+    }
+
+    @Test
+    public void testStaticCall() {
+        String code = """
+                    class StaticTest {
+                        public int value() {
+                            return 7;
+                        }
+                
+                        public int run() {
+                            return new StaticTest().value();
+                        }
+                    }
+                """;
+
+        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
+        System.out.println("OLLIR INSTANCE CALL:\n" + result.getOllirCode());
+
+        String ollir = result.getOllirCode();
+        assertTrue("Esperava uma chamada invokevirtual, mas foi:\n" + ollir, ollir.contains("invokevirtual("));
+        assertTrue("Esperava que o método value aparecesse, mas foi:\n" + ollir, ollir.contains(", \"value\""));
+    }
+
 }

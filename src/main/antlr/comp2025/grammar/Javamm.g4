@@ -116,8 +116,8 @@ stmt
 expr
     : expr '[' expr ']'                                                          #ArraySubscript                        // Indexação de array
     | expr '.' name=ID                                                           #FuncExpr                              // Acesso ao atributo .length
-    | expr '.' name=ID '(' (expr (',' expr)*)? ')'                               #FuncExpr                              // Chamada de método
     | caller=ID '.' name=ID '(' (expr (',' expr)*)? ')'                                 #StaticMethodCall
+    | expr '.' name=ID '(' (expr (',' expr)*)? ')'                               #FuncExpr                              // Chamada de método
     | NEW INT '[' expr ']'                                                       #ArrayDeclaration                      // Criação de novo array
     | NEW name=ID '(' ')'                                                        #NewObject                             // Instanciação de objeto
     | '(' expr ')'                                                               #Parentheses                           // Parênteses para agrupamento

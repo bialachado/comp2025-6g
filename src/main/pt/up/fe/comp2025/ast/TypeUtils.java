@@ -69,33 +69,21 @@ public class TypeUtils {
     public Type getExprType(JmmNode expr) {
         String kind = expr.getKind();
 
-        // Casos explícitos para nós de tipo
         switch (kind) {
-            case "Int":
+            case "Int", "ArraySubscript", "IntegerLiteral":
                 return new Type("int", false);
-            case "Boolean":
+            case "Boolean", "BooleanLiteral", "UnaryExpr", "Negation":
                 return new Type("boolean", false);
-            case "IntArray":
-            case "ArrayInit":
-            case "ArrayDeclaration":
-            case "ArrayLiteral":
+            case "IntArray", "ArrayInit", "ArrayDeclaration", "ArrayLiteral":
                 return new Type("int", true);
             case "Type":
                 String name = expr.get("name");
                 boolean isArray = expr.hasAttribute("isArray") && Boolean.parseBoolean(expr.get("isArray"));
                 return new Type(name, isArray);
-            case "IntegerLiteral":
-                return new Type("int", false);
-            case "BooleanLiteral":
-                return new Type("boolean", false);
-            case "VarRefExpr":
-            case "Identifier":
+            case "VarRefExpr", "Identifier":
                 return getVariableType(expr.get("name"));
             case "BinaryExpr":
                 return getBinaryExprType(expr);
-            case "UnaryExpr":
-            case "Negation":
-                return new Type("boolean", false);
             case "FuncExpr":
                 return getFuncExprType(expr);
             case "StaticMethodCall":
@@ -104,8 +92,7 @@ public class TypeUtils {
                 return new Type(expr.get("name"), false);
             case "Object":
                 return new Type(table.getClassName(), false);
-            case "Parentheses":
-            case "Assignment":
+            case "Parentheses", "Assignment":
                 return getExprType(expr.getChild(0));
             default:
                 throw new RuntimeException("Unsupported node kind for getExprType: " + kind);

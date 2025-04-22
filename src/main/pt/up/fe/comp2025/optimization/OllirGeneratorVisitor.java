@@ -48,6 +48,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(PARAM, this::visitParam);
         addVisit(RETURN_STMT, this::visitReturn);
         addVisit(ASSIGN_STMT, this::visitAssignStmt);
+        addVisit(IF_STMT, this::visitIfStmt);
+        addVisit(WHILE_STMT, this::visitWhileStmt);
 
         setDefaultVisit(this::defaultVisit);
     }
@@ -86,14 +88,15 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitReturn(JmmNode node, Void unused) {
-        // TODO: Hardcoded for int type, needs to be expanded
-        Type retType = TypeUtils.newIntType();
-
+        Type retType = node.getNumChildren() > 0
+                ? types.getExprType(node.getChild(0))
+                : new Type("void", false);
 
         StringBuilder code = new StringBuilder();
 
-
-        var expr = node.getNumChildren() > 0 ? exprVisitor.visit(node.getChild(0)) : OllirExprResult.EMPTY;
+        var expr = node.getNumChildren() > 0
+                ? exprVisitor.visit(node.getChild(0))
+                : OllirExprResult.EMPTY;
 
 
         code.append(expr.getComputation());
@@ -130,14 +133,18 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append("public ");
         }
 
+        boolean isStatic = node.getBoolean("isMain", false);
+
+        if (isStatic) {
+            code.append("static ");
+        }
+
         // name
         var name = node.get("name");
         code.append(name);
 
         // params
-        var paramList = node.getChildren(PARAM).stream()
-                .map(p -> visit(p))
-                .collect(Collectors.joining(", "));
+        var paramList = node.getChildren(PARAM).stream().map(this::visit).collect(Collectors.joining(", "));
 
         code.append("(").append(paramList).append(")");
 
@@ -154,6 +161,11 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
                 .collect(Collectors.joining("\n   ", "   ", ""));
 
         code.append(stmtsCode);
+
+        for (var ret : node.getChildren(RETURN_STMT)) {
+            code.append("    ").append(visit(ret, null)).append(NL);
+        }
+
         code.append(R_BRACKET);
         code.append(NL);
 
@@ -213,6 +225,49 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         return code.toString();
     }
+
+
+    private String visitIfStmt(JmmNode node, Void unused) {
+        var cond = exprVisitor.visit(node.getChild(0));
+        String thenL = ollirTypes.nextTemp("Then");
+        String elseL = ollirTypes.nextTemp("Else");
+        String endL = ollirTypes.nextTemp("EndIf");
+
+        StringBuilder code = new StringBuilder();
+        code.append(cond.getComputation());
+        code.append("if (").append(cond.getCode()).append(") goto ").append(thenL).append(END_STMT);
+        code.append("goto ").append(elseL).append(END_STMT);
+        code.append(thenL).append(":\n");
+        code.append(visit(node.getChild(1), null));
+        code.append(NL);
+        code.append("goto ").append(endL).append(END_STMT);
+        code.append(elseL).append(":\n");
+        code.append(visit(node.getChild(2), null));
+        code.append(NL);
+        code.append(endL).append(":\n");
+        return code.toString();
+    }
+
+    private String visitWhileStmt(JmmNode node, Void unused) {
+        String loopL = ollirTypes.nextTemp("Loop");
+        String bodyL = ollirTypes.nextTemp("Body");
+        String endL = ollirTypes.nextTemp("EndLoop");
+
+        var cond = exprVisitor.visit(node.getChild(0));
+
+        StringBuilder code = new StringBuilder();
+        code.append(loopL).append(":\n");
+        code.append(cond.getComputation());
+        code.append("if (").append(cond.getCode()).append(") goto ").append(bodyL).append(END_STMT);
+        code.append("goto ").append(endL).append(END_STMT);
+        code.append(bodyL).append(":\n");
+        code.append(visit(node.getChild(1), null));
+        code.append(NL);
+        code.append("goto ").append(loopL).append(END_STMT);
+        code.append(endL).append(":\n");
+        return code.toString();
+    }
+
 
     /**
      * Default visitor. Visits every child node and return an empty string.
