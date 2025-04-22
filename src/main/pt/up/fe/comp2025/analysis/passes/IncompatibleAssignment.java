@@ -16,7 +16,7 @@ public class IncompatibleAssignment extends AnalysisVisitor {
     @Override
     public void buildVisitor() {
         addVisit(pt.up.fe.comp2025.ast.Kind.METHOD_DECL, this::visitMethodDecl);
-        addVisit(pt.up.fe.comp2025.ast.Kind.ASSIGMNENT, this::visitAssignStmt);
+        addVisit(pt.up.fe.comp2025.ast.Kind.ASSIGNMENT, this::visitAssignStmt);
         addVisit(pt.up.fe.comp2025.ast.Kind.ARRAY_ASSIGN, this::visitArrayAssignStmt);
     }
 

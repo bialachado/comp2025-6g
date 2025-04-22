@@ -47,7 +47,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(METHOD_DECL, this::visitMethodDecl);
         addVisit(PARAM, this::visitParam);
         addVisit(RETURN_STMT, this::visitReturn);
-        addVisit(ASSIGN_STMT, this::visitAssignStmt);
+        addVisit(ASSIGNMENT, this::visitAssignStmt);
+        addVisit(EXPR_STMT, this::visitExprStmt);
         addVisit(IF_STMT, this::visitIfStmt);
         addVisit(WHILE_STMT, this::visitWhileStmt);
 
@@ -133,9 +134,9 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             code.append("public ");
         }
 
-        boolean isStatic = node.getBoolean("isMain", false);
+        boolean isMain = node.getBoolean("isMain", false);
 
-        if (isStatic) {
+        if (isMain) {
             code.append("static ");
         }
 
@@ -149,10 +150,14 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append("(").append(paramList).append(")");
 
         // type
-        var retType = types.getExprType(node.getChild(0));
+        Type retType;
+        if (isMain) {
+            retType = new Type("void", false);
+        } else {
+            retType = types.getExprType(node.getChild(0));
+        }
         code.append(ollirTypes.toOllirType(retType));
-        code.append(L_BRACKET);
-        code.append(NL);
+        code.append(L_BRACKET).append(NL);
 
 
         // rest of its children stmts
@@ -179,6 +184,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         code.append(NL);
         code.append(table.getClassName());
+        var superName = table.getSuper();
+        if (superName != null && !superName.isEmpty()) {
+            code.append(" extends ").append(superName);
+        }
 
         code.append(L_BRACKET);
         code.append(NL);
@@ -265,6 +274,60 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(NL);
         code.append("goto ").append(loopL).append(END_STMT);
         code.append(endL).append(":\n");
+        return code.toString();
+    }
+
+
+    private String visitExprStmt(JmmNode node, Void unused) {
+        var child = node.getChild(0);
+        StringBuilder code = new StringBuilder();
+
+        if (child.isInstance(STATIC_METHOD_CALL)) {
+            var call = child;
+            var args = call.getChildren().stream()
+                    .map(exprVisitor::visit)
+                    .toList();
+            args.forEach(a -> code.append(a.getComputation()));
+
+            code.append("invokestatic(")
+                    .append(call.get("caller"))
+                    .append(", \"").append(call.get("name")).append("\"");
+            args.forEach(a -> code.append(", ").append(a.getCode()));
+            code.append(")")
+                    .append(".V")       // já que agora TypeUtils devolve void
+                    .append(";")
+                    .append("\n");
+
+        } else if (child.isInstance(METHOD_CALL_EXPR)) {
+            var call = child;
+            var obj = exprVisitor.visit(call.getChild(0));
+            var args = call.getChildren().stream().skip(1)
+                    .map(exprVisitor::visit)
+                    .toList();
+
+            code.append(obj.getComputation());
+            args.forEach(a -> code.append(a.getComputation()));
+
+            var retType = types.getExprType(call);
+            String ollirRet = ollirTypes.toOllirType(retType);
+            code.append(ollirTypes.nextTemp())
+                    .append(ollirRet)
+                    .append(" :=.")
+                    .append(retType.getName())
+                    .append(" invokevirtual(")
+                    .append(obj.getCode())
+                    .append(", \"").append(call.get("name")).append("\"");
+            args.forEach(a -> code.append(", ").append(a.getCode()));
+            code.append(")")
+                    .append(ollirRet)
+                    .append(";")
+                    .append("\n");
+
+        } else {
+            var res = exprVisitor.visit(child);
+            code.append(res.getComputation());
+        }
+
         return code.toString();
     }
 

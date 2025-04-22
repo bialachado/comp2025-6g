@@ -20,7 +20,7 @@ public class ThisVerifier extends AnalysisVisitor {
     @Override
     public void buildVisitor() {
         addVisit(Kind.CLASS_DECL, this::visitClassDecl);
-        addVisit(Kind.ASSIGMNENT, this::visitAssignment);
+        addVisit(Kind.ASSIGNMENT, this::visitAssignment);
         addVisit(Kind.METHOD_HAS_RETURN, this::visitMethodDecl);
         addVisit(Kind.METHOD_DOES_NOT_HAVE_RETURN, this::visitMethodDecl);
         addVisit(Kind.OBJECT, this::visitThis);

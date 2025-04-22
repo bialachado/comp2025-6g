@@ -104,7 +104,7 @@ stmt
 
     : '{' (stmt)* '}'                                                           #Brackets                               // Bloco de código
     | varDecl                                                                   #VarDeclStmt                            // Declaração de variável
-    | id '=' expr ';'                                                           #Assigmnent                             // Atribuição de variável
+    | id '=' expr ';'                                                           #Assignment                             // Atribuição de variável
     | id '[' expr ']' '=' expr ';'                                              #ArrayAssign                            // Atribuição em arrays
     | IF '(' expr ')' stmt (ELSEIF '(' expr ')' stmt)* (ELSE stmt)?             #IfStmt                                 // Estrutura de controle if-else
     | WHILE '(' expr ')' stmt                                                   #WhileStmt                              // Estrutura de controle while

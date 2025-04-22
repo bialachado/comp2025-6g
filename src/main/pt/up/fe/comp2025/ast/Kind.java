@@ -28,14 +28,13 @@ public enum Kind {
     PARAMS,
     METHOD_CALL_EXPR, // Represents a method call expression
     STMT,            // Generic statement (general container for statements)
-    ASSIGN_STMT,     // Assignment statement (e.g., x = 5)
     RETURN_STMT,     // Return statement (e.g., return x;)
     EXPR,            // Generic expression node
     BINARY_EXPR,     // Binary expressions (e.g., a + b, a < b)
     INTEGER_LITERAL, // Integer literal (e.g., 42)
     BOOLEAN_LITERAL,
     VAR_REF_EXPR,    // Variable reference expression (e.g., x)
-    ASSIGMNENT,
+    ASSIGNMENT,
     ARRAY_ASSIGN,
     FUNC_EXPR,
     NEW_OBJECT,

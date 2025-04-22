@@ -28,7 +28,7 @@ public class ArrayVerifier extends AnalysisVisitor {
     public void buildVisitor() {
 
         addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
-        addVisit(Kind.ASSIGMNENT, this::verifyAssignment);
+        addVisit(Kind.ASSIGNMENT, this::verifyAssignment);
         addVisit(Kind.ARRAY_SUBSCRIPT, this::ArrayAccess);
         addVisit(Kind.ARRAY_LITERAL, this::verifyTypeArray);
 
