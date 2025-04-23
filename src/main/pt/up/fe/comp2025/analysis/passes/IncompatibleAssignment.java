@@ -49,59 +49,36 @@ public class IncompatibleAssignment extends AnalysisVisitor {
         return null;
     }
 
+    private Void visitArrayAssignStmt(JmmNode node, SymbolTable table) {
+        JmmNode varNode = node.getChild(0);
+        JmmNode indexExpr = node.getChild(1);
+        JmmNode valueExpr = node.getChild(2);
 
-    private Void visitArrayAssignStmt(JmmNode arrayAssign, SymbolTable table) {
-        JmmNode arrayAccess = arrayAssign.getChild(0);
-        if (arrayAccess.getNumChildren() < 2) {
-            addReport(Report.newError(
-                    Stage.SEMANTIC,
-                    arrayAccess.getLine(),
-                    arrayAccess.getColumn(),
-                    "Malformed array access in assignment.",
-                    null));
+        Type idxT = typeUtils.getExprType(indexExpr);
+        if (!idxT.getName().equals("int") || idxT.isArray()) {
+            addReport(Report.newError(Stage.SEMANTIC,
+                    indexExpr.getLine(), indexExpr.getColumn(),
+                    "Array access index must be of type int.", null));
             return null;
         }
 
-        JmmNode indexExpr = arrayAccess.getChild(1);
-        Type indexType = typeUtils.getExprType(indexExpr);
-
-        if (!indexType.getName().equals("int") || indexType.isArray()) {
-            addReport(Report.newError(
-                    Stage.SEMANTIC,
-                    indexExpr.getLine(),
-                    indexExpr.getColumn(),
-                    "Array access index must be of type int.",
-                    null));
+        Type arrayT = typeUtils.getExprType(varNode);
+        if (!arrayT.isArray()) {
+            addReport(Report.newError(Stage.SEMANTIC,
+                    varNode.getLine(), varNode.getColumn(),
+                    "Attempt to assign to an index of a non-array variable.", null));
             return null;
         }
 
-        Type arrayType = typeUtils.getExprType(arrayAccess);
-
-        if (!arrayType.isArray()) {
-            addReport(Report.newError(
-                    Stage.SEMANTIC,
-                    arrayAccess.getLine(),
-                    arrayAccess.getColumn(),
-                    "Attempt to assign to an index of a non-array variable.",
-                    null));
-            return null;
+        Type elemT = new Type(arrayT.getName(), false);
+        Type valT = typeUtils.getExprType(valueExpr);
+        if (!typeUtils.isAssignable(elemT, valT)) {
+            addReport(Report.newError(Stage.SEMANTIC,
+                    node.getLine(), node.getColumn(),
+                    String.format("Element type '%s' is not assignable from '%s'.",
+                            elemT.getName(), valT.getName()), null));
         }
-        Type elementType = new Type(arrayType.getName(), false);
-
-        JmmNode rhs = arrayAssign.getChild(1);
-        Type rhsType = typeUtils.getExprType(rhs);
-
-        if (!typeUtils.isAssignable(elementType, rhsType)) {
-            String msg = String.format("Element type '%s' is not assignable from '%s'.",
-                    elementType.getName(), rhsType.getName());
-            addReport(Report.newError(
-                    Stage.SEMANTIC,
-                    arrayAssign.getLine(),
-                    arrayAssign.getColumn(),
-                    msg,
-                    null));
-        }
-
         return null;
     }
+
 }

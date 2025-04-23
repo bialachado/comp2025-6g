@@ -225,6 +225,15 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
 
     private OllirExprResult visitFuncExpr(JmmNode node, Void unused) {
+        if (node.get("name").equals("length")) {
+            var arr = visit(node.getChild(0));
+            String temp = ollirTypes.nextTemp() + ".i32";
+            StringBuilder comp = new StringBuilder();
+            comp.append(arr.getComputation());
+            comp.append(temp).append(" :=.i32 arraylength(")
+                    .append(arr.getCode()).append(").i32").append(END_STMT);
+            return new OllirExprResult(temp, comp);
+        }
         if (node.getNumChildren() == 0) {
             return OllirExprResult.EMPTY;
         }

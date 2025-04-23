@@ -41,6 +41,9 @@ public class MethodsVerifier extends AnalysisVisitor {
     private Void visitInstanceCall(JmmNode call, SymbolTable table) {
         JmmNode caller = call.getChild(0);
         String method = call.get("name");
+        if (method.equals("length")) {
+            return null;
+        }
         Type callerType = typeUtils.getExprType(caller);
 
         boolean allowed =

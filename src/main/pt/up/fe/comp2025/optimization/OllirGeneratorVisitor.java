@@ -48,6 +48,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         addVisit(PARAM, this::visitParam);
         addVisit(RETURN_STMT, this::visitReturn);
         addVisit(ASSIGNMENT, this::visitAssignStmt);
+        addVisit(ARRAY_ASSIGN, this::visitArrayAssignStmt);
         addVisit(EXPR_STMT, this::visitExprStmt);
         addVisit(IF_STMT, this::visitIfStmt);
         addVisit(WHILE_STMT, this::visitWhileStmt);
@@ -331,6 +332,33 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
             var res = exprVisitor.visit(child);
             code.append(res.getComputation());
         }
+
+        return code.toString();
+    }
+
+
+    private String visitArrayAssignStmt(JmmNode node, Void unused) {
+        var idx = exprVisitor.visit(node.getChild(1));
+        var val = exprVisitor.visit(node.getChild(2));
+        StringBuilder code = new StringBuilder();
+        code.append(idx.getComputation());
+        code.append(val.getComputation());
+
+        String varName = node.getChild(0).get("name");
+        Type arrayT = types.getExprType(node.getChild(0));
+        String arrayO = ollirTypes.toOllirType(arrayT);        // ex: ".array.i32"
+        String elemO = ollirTypes.toOllirType(new Type(arrayT.getName(), false)); // ex: ".i32"
+
+        code.append(varName).append(arrayO)
+                .append("[")
+                .append(idx.getCode())
+                .append("].")
+                .append(elemO.substring(1))         // retira o ponto
+                .append(" :=.")
+                .append(elemO.substring(1))
+                .append(" ")
+                .append(val.getCode())
+                .append(";\n");
 
         return code.toString();
     }
