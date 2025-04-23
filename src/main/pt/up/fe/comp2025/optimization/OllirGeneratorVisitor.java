@@ -167,8 +167,12 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         code.append(stmtsCode);
 
-        for (var ret : node.getChildren(RETURN_STMT)) {
-            code.append("    ").append(visit(ret, null)).append(NL);
+        if (isMain) {
+            code.append("    ret.V;").append(NL);
+        } else {
+            for (var ret : node.getChildren(RETURN_STMT)) {
+                code.append("    ").append(visit(ret, null)).append(NL);
+            }
         }
 
         code.append(R_BRACKET);

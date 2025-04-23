@@ -13,7 +13,7 @@ public class VarargsVerifier extends AnalysisVisitor {
     public void buildVisitor() {
         addVisit(Kind.PARAM, this::visitParam);
         addVisit(Kind.VAR_DECL, this::visitVarDecl);
-        addVisit(Kind.METHOD_DECL, this::visitMethodDecl);
+        addVisit(Kind.METHOD_HAS_RETURN, this::visitMethodDecl);
     }
 
     private Void visitParam(JmmNode param, SymbolTable table) {
