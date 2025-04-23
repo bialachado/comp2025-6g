@@ -35,11 +35,6 @@ public class IncompatibleAssignment extends AnalysisVisitor {
             return null;
         }
 
-        System.out.printf("Assignment: %s = %s | lhsImported=%s | rhsImported=%s | Imports=%s%n",
-                lhsType.getName(), rhsType.getName(),
-                typeUtils.isImported(lhsType), typeUtils.isImported(rhsType),
-                table.getImports());
-
 
         if (!typeUtils.isAssignable(lhsType, rhsType)) {
             String msg = String.format(String.format("'%s' does not have the same type as '%s'.", lhsType.getName(), rhsType.getName()), assignStmt);

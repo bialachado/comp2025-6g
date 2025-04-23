@@ -102,7 +102,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
 
     private OllirExprResult visitBooleanLiteral(JmmNode node, Void unused) {
-        System.out.println("BOOLEAN_LITERAL -> " + node);
         String value = node.get("value");
         String ollirValue = value.equals("true") ? "1.bool" : "0.bool";
         return new OllirExprResult(ollirValue);
