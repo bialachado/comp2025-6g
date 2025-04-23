@@ -58,32 +58,28 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitAssignStmt(JmmNode node, Void unused) {
-
         var rhs = exprVisitor.visit(node.getChild(1));
-
         StringBuilder code = new StringBuilder();
-
-        // code to compute the children
         code.append(rhs.getComputation());
 
-        // code to compute self
-        // statement has type of lhs
         var left = node.getChild(0);
         Type thisType = types.getExprType(left);
         String typeString = ollirTypes.toOllirType(thisType);
-        var varCode = left.get("name") + typeString;
+        String varName = left.get("name");
 
+        boolean isField = table.getFields().stream()
+                .anyMatch(field -> field.getName().equals(varName));
 
-        code.append(varCode);
-        code.append(SPACE);
-
-        code.append(ASSIGN);
-        code.append(typeString);
-        code.append(SPACE);
-
-        code.append(rhs.getCode());
-
-        code.append(END_STMT);
+        if (isField) {
+            code.append("putfield(this, ")
+                    .append(varName).append(typeString)
+                    .append(", ").append(rhs.getCode())
+                    .append(").V").append(END_STMT);
+        } else {
+            code.append(varName).append(typeString).append(" ")
+                    .append(ASSIGN).append(typeString).append(" ")
+                    .append(rhs.getCode()).append(END_STMT);
+        }
 
         return code.toString();
     }

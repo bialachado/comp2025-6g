@@ -90,14 +90,24 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
 
     private OllirExprResult visitVarRef(JmmNode node, Void unused) {
-
         var id = node.get("name");
         Type type = types.getExprType(node);
         String ollirType = ollirTypes.toOllirType(type);
 
-        String code = id + ollirType;
+        boolean isField = table.getFields().stream()
+                .anyMatch(field -> field.getName().equals(id));
 
-        return new OllirExprResult(code);
+        if (isField) {
+            String temp = ollirTypes.nextTemp() + ollirType;
+            StringBuilder comp = new StringBuilder();
+            comp.append(temp).append(" :=.")
+                    .append(ollirType.substring(1))
+                    .append(" getfield(this, ").append(id).append(ollirType).append(")")
+                    .append(ollirType).append(END_STMT);
+            return new OllirExprResult(temp, comp);
+        }
+
+        return new OllirExprResult(id + ollirType);
     }
 
 
