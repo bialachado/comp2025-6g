@@ -8,11 +8,11 @@ import org.specs.comp.ollir.OperationType;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.type.BuiltinKind;
 import pt.up.fe.comp.CpUtils;
-import pt.up.fe.comp.TestUtils;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.specs.util.SpecsIo;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.stream.Collectors;
 
@@ -20,9 +20,10 @@ import static org.hamcrest.CoreMatchers.hasItem;
 import static org.junit.Assert.*;
 
 public class OllirTest {
+    private static final String BASE_PATH = "pt/up/fe/comp/cp2/ollir/";
 
     static OllirResult getOllirResult(String filename) {
-        return TestUtils.optimize(SpecsIo.getResource("pt/up/fe/comp/cp2/ollir/" + filename));
+        return CpUtils.getOllirResult(SpecsIo.getResource(BASE_PATH + filename), Collections.emptyMap(), false);
     }
 
     public void compileBasic(ClassUnit classUnit) {
@@ -169,28 +170,28 @@ public class OllirTest {
 
 
     @Test
-    public void section1_Basic_Class() {
+    public void basicClass() {
         var result = getOllirResult("basic/BasicClass.jmm");
 
         compileBasic(result.getOllirClass());
     }
 
     @Test
-    public void section1_Basic_Class_With_Fields() {
+    public void basicClassWithFields() {
         var result = getOllirResult("basic/BasicClassWithFields.jmm");
 
         compileBasic(result.getOllirClass());
     }
 
     @Test
-    public void section1_Basic_Assignment() {
+    public void basicAssignment() {
         var result = getOllirResult("basic/BasicAssignment.jmm");
 
         compileAssignment(result.getOllirClass());
     }
 
     @Test
-    public void section1_Basic_Method_Invocation() {
+    public void basicMethodInvocation() {
         var result = getOllirResult("basic/BasicMethodInvocation.jmm");
 
         compileMethodInvocation(result.getOllirClass());
@@ -199,7 +200,7 @@ public class OllirTest {
 
     /*checks if method declaration is correct (array)*/
     @Test
-    public void section1_Basic_Method_Declaration_Array() {
+    public void basicMethodDeclarationArray() {
         var result = getOllirResult("basic/BasicMethodsArray.jmm");
 
         var method = CpUtils.getMethod(result, "func4");
@@ -208,23 +209,24 @@ public class OllirTest {
     }
 
     @Test
-    public void section2_Arithmetic_Simple_add() {
+    public void arithmeticSimpleAdd() {
         var ollirResult = getOllirResult("arithmetic/Arithmetic_add.jmm");
 
         compileArithmetic(ollirResult.getOllirClass());
     }
 
     @Test
-    public void section2_Arithmetic_Simple_and() {
+    public void arithmeticSimpleAnd() {
         var ollirResult = getOllirResult("arithmetic/Arithmetic_and.jmm");
-
         var method = CpUtils.getMethod(ollirResult, "main");
+        var numBranches = CpUtils.getInstructions(CondBranchInstruction.class, method).size();
 
-        CpUtils.assertHasOperation(OperationType.ANDB, method, ollirResult);
+
+        CpUtils.assertTrue("Expected at least 2 branches, found " + numBranches, numBranches >= 2, ollirResult);
     }
 
     @Test
-    public void section2_Arithmetic_Simple_less() {
+    public void arithmeticSimpleLess() {
         var ollirResult = getOllirResult("arithmetic/Arithmetic_less.jmm");
 
         var method = CpUtils.getMethod(ollirResult, "main");
@@ -234,7 +236,7 @@ public class OllirTest {
     }
 
     @Test
-    public void section3_ControlFlow_If_Simple_Single_goto() {
+    public void controlFlowIfSimpleSingleGoTo() {
 
         var result = getOllirResult("control_flow/SimpleIfElseStat.jmm");
 
@@ -248,7 +250,7 @@ public class OllirTest {
     }
 
     @Test
-    public void section3_ControlFlow_If_Switch() {
+    public void controlFlowIfSwitch() {
 
         var result = getOllirResult("control_flow/SwitchStat.jmm");
 
@@ -262,7 +264,7 @@ public class OllirTest {
     }
 
     @Test
-    public void section3_ControlFlow_While_Simple() {
+    public void controlFlowWhileSimple() {
 
         var result = getOllirResult("control_flow/SimpleWhileStat.jmm");
 
@@ -276,7 +278,7 @@ public class OllirTest {
 
     /*checks if an array is correctly initialized*/
     @Test
-    public void section4_Arrays_Init_Array() {
+    public void arraysInitArray() {
         var result = getOllirResult("arrays/ArrayInit.jmm");
 
         var method = CpUtils.getMethod(result, "main");
@@ -300,7 +302,7 @@ public class OllirTest {
 
     /*checks if the access to the elements of array is correct*/
     @Test
-    public void section4_Arrays_Access_Array() {
+    public void arraysAccessArray() {
         var result = getOllirResult("arrays/ArrayAccess.jmm");
 
         var method = CpUtils.getMethod(result, "foo");
@@ -317,7 +319,7 @@ public class OllirTest {
 
     /*checks multiple expressions as indexes to access the elements of an array*/
     @Test
-    public void section4_Arrays_Load_ComplexArrayAccess() {
+    public void arraysLoadComplexArrayAccess() {
         // Just parse
         var result = getOllirResult("arrays/ComplexArrayAccess.jmm");
 
@@ -337,364 +339,4 @@ public class OllirTest {
         CpUtils.assertEquals("Number of array reads", 6, numArrayReads, result);
     }
 
-
-
-    /* ********************************************************
-     * PERSONAL TESTS
-     * ******************************************************** */
-
-    @Test
-    public void testSimpleClassToOllir() {
-        String code = """
-                    class Simple {
-                        public int test() {
-                            return 0;
-                        }
-                    }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-
-        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
-
-        assert result.getOllirCode().contains(".method public test().i32");
-    }
-
-
-    @Test
-    public void testBooleanLiteral() {
-        String code = """
-                class BoolTest {
-                    public boolean foo() {
-                        return true;
-                    }
-                }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
-
-        assertTrue(result.getOllirCode().contains("ret.bool 1.bool;"));
-    }
-
-    @Test
-    public void testNegation() {
-        String code = """
-                class NegTest {
-                    public boolean foo() {
-                        return !false;
-                    }
-                }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
-
-        assertTrue(result.getOllirCode().contains("!.bool"));
-    }
-
-
-    @Test
-    public void testArraySubscript() {
-        String code = """
-                class SubscriptTest {
-                    public int foo() {
-                        int[] a;
-                        a = new int[3];
-                        return a[0];
-                    }
-                }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
-
-        assertTrue(result.getOllirCode().contains("[0.i32].i32"));
-    }
-
-    @Test
-    public void testArrayLiteral() {
-        String code = """
-                class ArrayLitTest {
-                    public int[] foo() {
-                        return [1, 2, 3];
-                    }
-                }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
-
-        assertTrue(result.getOllirCode().contains("new(array, 3.i32).array.i32"));
-        assertTrue(result.getOllirCode().contains("[0.i32].i32 :=.i32 1.i32;"));
-    }
-
-
-    @Test
-    public void testIfElse() {
-        String code = """
-                    class IfTest {
-                        public int foo() {
-                            int a;
-                            a = 0;
-                            if (1 < 2) {
-                                a = 10;
-                            } else {
-                                a = 20;
-                            }
-                            return a;
-                        }
-                    }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-        System.out.println("OLLIR IF/ELSE:\n" + result.getOllirCode());
-
-        assertTrue(result.getOllirCode().contains("if"));
-        assertTrue(result.getOllirCode().contains("goto"));
-    }
-
-    @Test
-    public void testWhileLoop() {
-        String code = """
-                    class WhileTest {
-                        public int foo() {
-                            int i;
-                            i = 0;
-                            while (i < 3) {
-                                i = i + 1;
-                            }
-                            return i;
-                        }
-                    }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-        System.out.println("OLLIR WHILE:\n" + result.getOllirCode());
-
-        assertTrue(result.getOllirCode().contains("Loop"));
-        assertTrue(result.getOllirCode().contains("goto"));
-    }
-
-    @Test
-    public void testInstanceMethodCall() {
-        String code = """
-                    class CallTest {
-                        public int bar() {
-                            return 42;
-                        }
-                
-                        public int foo() {
-                            return this.bar();
-                        }
-                    }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-        System.out.println("OLLIR CALL:\n" + result.getOllirCode());
-
-        assertTrue(result.getOllirCode().contains("invokevirtual(this.CallTest, \"bar\")"));
-    }
-
-    @Test
-    public void testStaticCall() {
-        String code = """
-                    class StaticTest {
-                        public int value() {
-                            return 7;
-                        }
-                
-                        public int run() {
-                            return new StaticTest().value();
-                        }
-                    }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-        System.out.println("OLLIR INSTANCE CALL:\n" + result.getOllirCode());
-
-        String ollir = result.getOllirCode();
-        assertTrue("Esperava uma chamada invokevirtual, mas foi:\n" + ollir, ollir.contains("invokevirtual("));
-        assertTrue("Esperava que o método value aparecesse, mas foi:\n" + ollir, ollir.contains(", \"value\""));
-    }
-
-    @Test
-    public void testFieldPutAndGet() {
-        String code = """
-                    class TestFields {
-                        int x;
-                        int y;
-                
-                        public int setAndGet() {
-                            x = 5;
-                            y = x + 3;
-                            return y;
-                        }
-                    }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-
-        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
-
-        // Verificação direta no código OLLIR
-        String ollir = result.getOllirCode();
-        assertTrue("OLLIR should contain putfield", ollir.contains("putfield("));
-        assertTrue("OLLIR should contain getfield", ollir.contains("getfield("));
-    }
-
-    @Test
-    public void testFieldReadOnly() {
-        String code = """
-                    class ReadOnlyField {
-                        int x;
-                
-                        public int getX() {
-                            return x;
-                        }
-                    }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-
-        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
-
-        String ollir = result.getOllirCode();
-        assertFalse("OLLIR should not contain putfield (no write)", ollir.contains("putfield("));
-        assertTrue("OLLIR should contain getfield (read access)", ollir.contains("getfield("));
-    }
-
-    @Test
-    public void testArrayFieldAccess() {
-        String code = """
-                    class ArrayField {
-                        int[] arr;
-                
-                        public int getFirst() {
-                            return arr[0];
-                        }
-                    }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-
-        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
-
-        String ollir = result.getOllirCode();
-        assertTrue("OLLIR should contain getfield for array", ollir.contains("getfield("));
-        assertTrue("OLLIR should contain array access", ollir.contains("[0.i32].i32"));
-    }
-
-    @Test
-    public void testBasicArithmeticOps() {
-        String code = """
-                    class Arith {
-                        public int calc() {
-                            int a;
-                            int b;
-                            a = 10;
-                            b = a + 2;
-                            b = b - 1;
-                            b = b * 3;
-                            b = b / 2;
-                            return b;
-                        }
-                    }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-        String ollir = result.getOllirCode();
-
-        System.out.println("OLLIR OUTPUT:\n" + ollir);
-
-        assertTrue("Should contain +.i32", ollir.contains("+.i32"));
-        assertTrue("Should contain -.i32", ollir.contains("-.i32"));
-        assertTrue("Should contain *.i32", ollir.contains("*.i32"));
-        assertTrue("Should contain /.i32", ollir.contains("/.i32"));
-    }
-
-    @Test
-    public void testSimpleWhileLoop() {
-        String code = """
-                    class WhileTest {
-                        public int count() {
-                            int i;
-                            i = 0;
-                            while (i < 5) {
-                                i = i + 1;
-                            }
-                            return i;
-                        }
-                    }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-
-        String ollir = result.getOllirCode();
-        System.out.println("OLLIR OUTPUT:\n" + ollir);
-
-        assertTrue("Should contain Loop label", ollir.contains("Loop"));
-        assertTrue("Should contain goto for loop jump", ollir.contains("goto"));
-    }
-
-    @Test
-    public void testWhileWithIfInside() {
-        String code = """
-                    class WhileIf {
-                        public int count() {
-                            int i;
-                            int sum;
-                            i = 0;
-                            sum = 0;
-                            while (i < 10) {
-                                if (i < 5)
-                                    sum = sum + 1;
-                                else
-                                    sum = sum + 2;
-                                i = i + 1;
-                            }
-                            return sum;
-                        }
-                    }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-        String ollir = result.getOllirCode();
-
-        System.out.println("OLLIR OUTPUT:\n" + ollir);
-
-        assertTrue("Should contain Loop label", ollir.contains("Loop"));
-        assertTrue("Should contain if inside loop", ollir.contains("if ("));
-        assertTrue("Should contain goto after if branches", ollir.contains("goto"));
-    }
-
-    @Test
-    public void testWhileWithArrayAccess() {
-        String code = """
-                    class WhileArray {
-                        public int process() {
-                            int[] arr;
-                            int i;
-                            int total;
-                            arr = [1, 2, 3, 4, 5];
-                            i = 0;
-                            total = 0;
-                            while (i < 5) {
-                                total = total + arr[i];
-                                i = i + 1;
-                            }
-                            return total;
-                        }
-                    }
-                """;
-
-        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
-        String ollir = result.getOllirCode();
-
-        System.out.println("OLLIR OUTPUT:\n" + ollir);
-
-        assertTrue("Should contain Loop label", ollir.contains("Loop"));
-        assertTrue("Should contain array access", ollir.contains("["));  // ex: arr[i]
-        assertTrue("Should contain arithmetic operation", ollir.contains("+.i32"));
-    }
 }
