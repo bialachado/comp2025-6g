@@ -5,6 +5,7 @@ import pt.up.fe.comp.jmm.ollir.JmmOptimization;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
 
+import java.util.HashMap;
 import java.util.List;
 
 public class JmmOptimizationImpl implements JmmOptimization {
@@ -30,17 +31,27 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
+        if (semanticsResult.getConfig().getOrDefault("optimize", "false").equals("true")) {
+            OptimizerConstantPropagation optimizerCp;
+            OptimizerConstantFolding optimizerCf;
+            String postCpResult, postCfResult;
 
-        //TODO: Do your AST-based optimizations here
+            do {
+                optimizerCp = new OptimizerConstantPropagation(semanticsResult.getSymbolTable());
+                optimizerCf = new OptimizerConstantFolding(semanticsResult.getSymbolTable());
+
+                postCpResult = optimizerCp.visit(semanticsResult.getRootNode(), new HashMap<>());
+
+                postCfResult = optimizerCf.visit(semanticsResult.getRootNode(), new HashMap<>());
+
+            } while (optimizerCf.changed() || postCpResult.equals("changed"));
+        }
 
         return semanticsResult;
     }
 
     @Override
     public OllirResult optimize(OllirResult ollirResult) {
-
-        //TODO: Do your OLLIR-based optimizations here
-
         return ollirResult;
     }
 
