@@ -18,6 +18,12 @@ public class OptUtils {
 
     private final TypeUtils types;
 
+    private int labelCounter = 0; // campo novo
+
+    public String nextLabel(String base) {
+        return base + (labelCounter++);
+    }
+
     public OptUtils(TypeUtils types) {
         this.types = types;
         this.temporaries = new AccumulatorMap<>();

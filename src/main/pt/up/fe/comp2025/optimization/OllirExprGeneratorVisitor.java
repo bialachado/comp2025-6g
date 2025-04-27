@@ -6,7 +6,9 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp.jmm.ast.PreorderJmmVisitor;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import static pt.up.fe.comp2025.ast.Kind.*;
@@ -25,6 +27,11 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private final TypeUtils types;
     private final OptUtils ollirTypes;
 
+    private final Map<String, OllirExprResult> fieldTemps = new HashMap<>();
+
+    public void reset() {
+        fieldTemps.clear();
+    }
 
     public OllirExprGeneratorVisitor(SymbolTable table) {
         this.table = table;
@@ -60,19 +67,64 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         return new OllirExprResult(code);
     }
 
-
     private OllirExprResult visitBinExpr(JmmNode node, Void unused) {
-
         var lhs = visit(node.getChild(0));
         var rhs = visit(node.getChild(1));
+        String op = node.get("op");
+
+        if (op.equals("&&") || op.equals("||")) {
+            StringBuilder comp = new StringBuilder();
+            String resTemp = ollirTypes.nextTemp() + ".bool";
+            String afterLabel = ollirTypes.nextLabel("After");
+            String trueLabel = ollirTypes.nextLabel("True");
+            String falseLabel = ollirTypes.nextLabel("False");
+
+            comp.append(lhs.getComputation());
+
+            if (op.equals("&&")) {
+                comp.append("if (").append(lhs.getCode()).append(") goto ")
+                        .append(trueLabel).append(";\n");
+                comp.append("goto ").append(falseLabel).append(";\n");
+
+                comp.append(trueLabel).append(":\n");
+                comp.append(rhs.getComputation());
+                comp.append("if (").append(rhs.getCode()).append(") goto ")
+                        .append(trueLabel + "2").append(";\n"); // segundo true
+                comp.append("goto ").append(falseLabel).append(";\n");
+
+                comp.append(trueLabel + "2").append(":\n");
+                comp.append(resTemp).append(" :=.bool 1.bool;\n");
+                comp.append("goto ").append(afterLabel).append(";\n");
+
+                comp.append(falseLabel).append(":\n");
+                comp.append(resTemp).append(" :=.bool 0.bool;\n");
+                comp.append("goto ").append(afterLabel).append(";\n");
+
+            } else {
+                comp.append("if (").append(lhs.getCode()).append(") goto ")
+                        .append(trueLabel).append(";\n");
+                comp.append(rhs.getComputation());
+                comp.append("if (").append(rhs.getCode()).append(") goto ")
+                        .append(trueLabel).append(";\n");
+
+                comp.append(falseLabel).append(":\n");
+                comp.append(resTemp).append(" :=.bool 0.bool;\n");
+                comp.append("goto ").append(afterLabel).append(";\n");
+
+                comp.append(trueLabel).append(":\n");
+                comp.append(resTemp).append(" :=.bool 1.bool;\n");
+                comp.append("goto ").append(afterLabel).append(";\n");
+            }
+
+            comp.append(afterLabel).append(":\n");
+
+            return new OllirExprResult(resTemp, comp);
+        }
 
         StringBuilder computation = new StringBuilder();
-
-        // code to compute the children
         computation.append(lhs.getComputation());
         computation.append(rhs.getComputation());
 
-        // code to compute self
         Type resType = types.getExprType(node);
         String resOllirType = ollirTypes.toOllirType(resType);
         String code = ollirTypes.nextTemp() + resOllirType;
@@ -81,13 +133,11 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
                 .append(ASSIGN).append(resOllirType).append(SPACE)
                 .append(lhs.getCode()).append(SPACE);
 
-        Type type = types.getExprType(node);
-        computation.append(node.get("op")).append(ollirTypes.toOllirType(type)).append(SPACE)
+        computation.append(node.get("op")).append(ollirTypes.toOllirType(resType)).append(SPACE)
                 .append(rhs.getCode()).append(END_STMT);
 
         return new OllirExprResult(code, computation);
     }
-
 
     private OllirExprResult visitVarRef(JmmNode node, Void unused) {
         var id = node.get("name");
@@ -98,13 +148,20 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
                 .anyMatch(field -> field.getName().equals(id));
 
         if (isField) {
+            if (fieldTemps.containsKey(id)) {
+                return fieldTemps.get(id);
+            }
+
             String temp = ollirTypes.nextTemp() + ollirType;
             StringBuilder comp = new StringBuilder();
             comp.append(temp).append(" :=.")
                     .append(ollirType.substring(1))
                     .append(" getfield(this, ").append(id).append(ollirType).append(")")
                     .append(ollirType).append(END_STMT);
-            return new OllirExprResult(temp, comp);
+
+            OllirExprResult res = new OllirExprResult(temp, comp);
+            fieldTemps.put(id, res);
+            return res;
         }
 
         return new OllirExprResult(id + ollirType);
