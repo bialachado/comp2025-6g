@@ -4,7 +4,6 @@ import pt.up.fe.comp.jmm.analysis.table.Type;
 import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.ast.TypeUtils;
 import pt.up.fe.specs.util.collections.AccumulatorMap;
-import pt.up.fe.specs.util.exceptions.NotImplementedException;
 
 import static pt.up.fe.comp2025.ast.Kind.TYPE;
 
@@ -52,27 +51,20 @@ public class OptUtils {
     }
 
     public String toOllirType(Type type) {
-        String suffix;
-
         if (type.isArray()) {
-            suffix = ".array" + toOllirType(new Type(type.getName(), false));
+            return ".array" + toOllirType(type.getName());
         } else {
-            switch (type.getName()) {
-                case "int" -> suffix = ".i32";
-                case "boolean" -> suffix = ".bool";
-                case "void" -> suffix = ".V";
-                default -> suffix = "." + type.getName(); // para objetos/classes
-            }
+            return toOllirType(type.getName());
         }
-
-        return suffix;
     }
 
     private String toOllirType(String typeName) {
 
         String type = "." + switch (typeName) {
             case "int" -> "i32";
-            default -> throw new NotImplementedException(typeName);
+            case "boolean" -> "bool";
+            case "void" -> "V";
+            default -> typeName;
         };
 
         return type;
