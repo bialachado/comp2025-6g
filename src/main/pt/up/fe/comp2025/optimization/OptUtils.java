@@ -67,7 +67,7 @@ public class OptUtils {
 
         return suffix;
     }
-    
+
     private String toOllirType(String typeName) {
 
         String type = "." + switch (typeName) {

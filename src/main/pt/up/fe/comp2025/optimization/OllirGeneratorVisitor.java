@@ -31,6 +31,8 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
     private final OllirExprGeneratorVisitor exprVisitor;
 
+    private String currentMethod;
+
     public OllirGeneratorVisitor(SymbolTable table) {
         this.table = table;
         this.types = new TypeUtils(table);
@@ -67,8 +69,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         String typeString = ollirTypes.toOllirType(thisType);
         String varName = left.get("name");
 
-        boolean isField = table.getFields().stream()
-                .anyMatch(field -> field.getName().equals(varName));
+        boolean isField =
+                table.getFields().stream().anyMatch(f -> f.getName().equals(varName))
+                        && table.getLocalVariables(currentMethod).stream().noneMatch(v -> v.getName().equals(varName))
+                        && table.getParameters(currentMethod).stream().noneMatch(p -> p.getName().equals(varName));
 
         if (isField) {
             code.append("putfield(this, ")
@@ -122,6 +126,10 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
 
     private String visitMethodDecl(JmmNode node, Void unused) {
+
+        this.currentMethod = node.get("name");
+        exprVisitor.setCurrentMethod(this.currentMethod);
+        exprVisitor.reset();
 
         StringBuilder code = new StringBuilder(".method ");
 

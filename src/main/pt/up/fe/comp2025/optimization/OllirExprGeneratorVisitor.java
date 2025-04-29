@@ -29,8 +29,14 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
     private final Map<String, OllirExprResult> fieldTemps = new HashMap<>();
 
+    private String currentMethod;
+
     public void reset() {
         fieldTemps.clear();
+    }
+
+    public void setCurrentMethod(String methodName) {
+        this.currentMethod = methodName;
     }
 
     public OllirExprGeneratorVisitor(SymbolTable table) {
@@ -145,7 +151,10 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         String ollirType = ollirTypes.toOllirType(type);
 
         boolean isField = table.getFields().stream()
-                .anyMatch(field -> field.getName().equals(id));
+                .anyMatch(field -> field.getName().equals(id))
+                && table.getLocalVariables(currentMethod).stream().noneMatch(var -> var.getName().equals(id))
+                && table.getParameters(currentMethod).stream().noneMatch(param -> param.getName().equals(id));
+
 
         if (isField) {
             if (fieldTemps.containsKey(id)) {
