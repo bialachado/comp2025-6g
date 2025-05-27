@@ -9,6 +9,9 @@ import org.specs.comp.ollir.inst.BinaryOpInstruction;
 import org.specs.comp.ollir.inst.ReturnInstruction;
 import org.specs.comp.ollir.inst.SingleOpInstruction;
 import org.specs.comp.ollir.tree.TreeNode;
+import org.specs.comp.ollir.type.ArrayType;
+import org.specs.comp.ollir.type.BuiltinType;
+import org.specs.comp.ollir.type.ClassType;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.specs.util.classmap.FunctionClassMap;
@@ -18,6 +21,7 @@ import pt.up.fe.specs.util.utilities.StringLines;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+
 
 /**
  * Generates Jasmin code from an OllirResult.
@@ -96,7 +100,6 @@ public class JasminGenerator {
         var className = ollirResult.getOllirClass().getClassName();
         code.append(".class ").append(className).append(NL).append(NL);
 
-        // TODO: When you support 'extends', this must be updated
         var fullSuperClass = "java/lang/Object";
 
         code.append(".super ").append(fullSuperClass).append(NL);
@@ -130,66 +133,54 @@ public class JasminGenerator {
 
 
     private String generateMethod(Method method) {
-        //System.out.println("STARTING METHOD " + method.getMethodName());
-        // set method
         currentMethod = method;
-
         var code = new StringBuilder();
-
-        // calculate modifier
         var modifier = types.getModifier(method.getMethodAccessModifier());
-
         var methodName = method.getMethodName();
-
-        // TODO: Hardcoded param types and return type, needs to be expanded
-        var params = "I";
-        var returnType = "I";
-
-        code.append("\n.method ").append(modifier)
-                .append(methodName)
-                .append("(" + params + ")" + returnType).append(NL);
-
-        // Add limits
-        code.append(TAB).append(".limit stack 99").append(NL);
-        code.append(TAB).append(".limit locals 99").append(NL);
-
+        // Build parameter types
+        int locals = types.getNumLocals(method);
+        int stack = types.getMaxStack(method);
+        code.append(TAB).append(".limit stack ").append(stack).append(NL);
+        code.append(TAB).append(".limit locals ").append(locals).append(NL);
         for (var inst : method.getInstructions()) {
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
-
             code.append(instCode);
         }
-
         code.append(".end method\n");
-
-        // unset method
         currentMethod = null;
-        //System.out.println("ENDING METHOD " + method.getMethodName());
         return code.toString();
     }
 
     private String generateAssign(AssignInstruction assign) {
         var code = new StringBuilder();
-
-        // generate code for loading what's on the right
         code.append(apply(assign.getRhs()));
-
-        // store value in the stack in destination
         var lhs = assign.getDest();
-
         if (!(lhs instanceof Operand)) {
             throw new NotImplementedException(lhs.getClass());
         }
-
-        var operand = (Operand) lhs;
-
-        // get register
+        Operand operand = (Operand) lhs;
         var reg = currentMethod.getVarTable().get(operand.getName());
-
-
-        // TODO: Hardcoded for int type, needs to be expanded
-        code.append("istore ").append(reg.getVirtualReg()).append(NL);
-
+        var type = operand.getType();
+        String storeInstr;
+        if (type instanceof ArrayType || type instanceof ClassType) {
+            storeInstr = "astore";
+        } else if (type instanceof BuiltinType) {
+            switch (((BuiltinType) type).getKind()) {
+                case INT32:
+                case BOOLEAN:
+                    storeInstr = "istore";
+                    break;
+                case VOID:
+                    storeInstr = "return";
+                    break;
+                default:
+                    throw new NotImplementedException(type);
+            }
+        } else {
+            throw new NotImplementedException(type);
+        }
+        code.append(storeInstr).append(" ").append(reg.getVirtualReg()).append(NL);
         return code.toString();
     }
 
@@ -198,45 +189,138 @@ public class JasminGenerator {
     }
 
     private String generateLiteral(LiteralElement literal) {
-        return "ldc " + literal.getLiteral() + NL;
+        var type = literal.getType();
+        if (type instanceof BuiltinType) {
+            switch (((BuiltinType) type).getKind()) {
+                case INT32:
+                case BOOLEAN:
+                    return "ldc " + literal.getLiteral() + NL;
+                default:
+                    throw new NotImplementedException(type);
+            }
+        }
+        throw new NotImplementedException(type);
     }
 
     private String generateOperand(Operand operand) {
-        // get register
         var reg = currentMethod.getVarTable().get(operand.getName());
-
-        // TODO: Hardcoded for int type, needs to be expanded
-        return "iload " + reg.getVirtualReg() + NL;
+        var type = operand.getType();
+        String loadInstr;
+        if (type instanceof ArrayType || type instanceof ClassType) {
+            loadInstr = "aload";
+        } else if (type instanceof BuiltinType) {
+            switch (((BuiltinType) type).getKind()) {
+                case INT32:
+                case BOOLEAN:
+                    loadInstr = "iload";
+                    break;
+                default:
+                    throw new NotImplementedException(type);
+            }
+        } else {
+            throw new NotImplementedException(type);
+        }
+        return loadInstr + " " + reg.getVirtualReg() + NL;
     }
 
     private String generateBinaryOp(BinaryOpInstruction binaryOp) {
         var code = new StringBuilder();
-
-        // load values on the left and on the right
         code.append(apply(binaryOp.getLeftOperand()));
         code.append(apply(binaryOp.getRightOperand()));
-
-        // TODO: Hardcoded for int type, needs to be expanded
-        var typePrefix = "i";
-
-        // apply operation
-        var op = switch (binaryOp.getOperation().getOpType()) {
-            case ADD -> "add";
-            case MUL -> "mul";
-            default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
-        };
-
-        code.append(typePrefix + op).append(NL);
-
+        var type = binaryOp.getLeftOperand().getType();
+        String typePrefix;
+        if (type instanceof BuiltinType) {
+            switch (((BuiltinType) type).getKind()) {
+                case INT32:
+                case BOOLEAN:
+                    typePrefix = "i";
+                    break;
+                default:
+                    throw new NotImplementedException(type);
+            }
+        } else {
+            throw new NotImplementedException(type);
+        }
+        String op;
+        switch (binaryOp.getOperation().getOpType()) {
+            case ADD:
+                op = "add";
+                break;
+            case MUL:
+                op = "mul";
+                break;
+            case AND:
+                op = "and";
+                break;
+            case LTH:
+                op = "lt";
+                break;
+            case GTE:
+                op = "ge";
+                break;
+            case SUB:
+                op = "sub";
+                break;
+            case DIV:
+                op = "div";
+                break;
+            default:
+                throw new NotImplementedException(binaryOp.getOperation().getOpType());
+        }
+        if (op.equals("lt")) {
+            String trueLabel = "LT_TRUE_" + System.identityHashCode(binaryOp);
+            String endLabel = "LT_END_" + System.identityHashCode(binaryOp);
+            code.append("if_icmplt ").append(trueLabel).append(NL);
+            code.append("iconst_0").append(NL);
+            code.append("goto ").append(endLabel).append(NL);
+            code.append(trueLabel).append(":").append(NL);
+            code.append("iconst_1").append(NL);
+            code.append(endLabel).append(":").append(NL);
+        } else if (op.equals("ge")) {
+            String trueLabel = "GE_TRUE_" + System.identityHashCode(binaryOp);
+            String endLabel = "GE_END_" + System.identityHashCode(binaryOp);
+            code.append("if_icmpge ").append(trueLabel).append(NL);
+            code.append("iconst_0").append(NL);
+            code.append("goto ").append(endLabel).append(NL);
+            code.append(trueLabel).append(":").append(NL);
+            code.append("iconst_1").append(NL);
+            code.append(endLabel).append(":").append(NL);
+        } else if (op.equals("and")) {
+            code.append("iand").append(NL);
+        } else {
+            code.append(typePrefix).append(op).append(NL);
+        }
         return code.toString();
     }
 
     private String generateReturn(ReturnInstruction returnInst) {
         var code = new StringBuilder();
-
-        // TODO: Hardcoded for int type, needs to be expanded
-        code.append("ireturn").append(NL);
-
+        var exprOpt = returnInst.getOperand();
+        if (exprOpt.isPresent()) {
+            var expr = exprOpt.get();
+            code.append(apply(expr));
+            var type = expr.getType();
+            if (type instanceof ArrayType || type instanceof ClassType) {
+                code.append("areturn").append(NL);
+            } else if (type instanceof BuiltinType) {
+                switch (((BuiltinType) type).getKind()) {
+                    case INT32:
+                    case BOOLEAN:
+                        code.append("ireturn").append(NL);
+                        break;
+                    case VOID:
+                        code.append("return").append(NL);
+                        break;
+                    default:
+                        throw new NotImplementedException(type);
+                }
+            } else {
+                throw new NotImplementedException(type);
+            }
+        } else {
+            code.append("return").append(NL);
+        }
         return code.toString();
     }
 }
+

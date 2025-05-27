@@ -10,22 +10,17 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * A classe OptimizerConstantPropagation implementa a optimização de Propagação de Constantes.
- * O objetivo é substituir variáveis por valores constantes conhecidos.
+ * Propagação de constantes NÃO destrutiva, que permite controlar se altera ou não o AST.
  */
 public class OptimizerConstantPropagation extends AJmmVisitor<HashMap<String, JmmNode>, String> {
     private SymbolTable symbolTable;
+    private boolean destructive;  // Se true substitui no AST, se false só marca as constantes
 
-    /**
-     * Construtor da classe. Inicializa a tabela de símbolos.
-     */
-    public OptimizerConstantPropagation(SymbolTable table) {
+    public OptimizerConstantPropagation(SymbolTable table, boolean destructive) {
         this.symbolTable = table;
+        this.destructive = destructive;
     }
 
-    /**
-     * Método que constrói o visitante, associando tipos de nós do AST aos seus manipuladores.
-     */
     @Override
     public void buildVisitor() {
         addVisit(Kind.METHOD_DECL, this::processMethodDeclaration);
@@ -36,29 +31,19 @@ public class OptimizerConstantPropagation extends AJmmVisitor<HashMap<String, Jm
         setDefaultVisit(this::processDefaultNode);
     }
 
-    /**
-     * Processa um nó padrão, visitando os filhos do nó.
-     */
     private String processDefaultNode(JmmNode node, HashMap<String, JmmNode> contextMap) {
-        List<JmmNode> children = node.getChildren();
-        for (JmmNode child : children) {
+        for (JmmNode child : node.getChildren()) {
             visit(child, contextMap);
         }
         return "";
     }
 
-    /**
-     * Processa a declaração de um método.
-     */
     private String processMethodDeclaration(JmmNode node, HashMap<String, JmmNode> contextMap) {
         HashMap<String, JmmNode> methodContext = new HashMap<>();
         processDefaultNode(node, methodContext);
         return "";
     }
 
-    /**
-     * Processa uma atribuição. Se a expressão do lado direito for constante, armazena o valor na tabela de contexto.
-     */
     private String processAssignment(JmmNode node, HashMap<String, JmmNode> contextMap) {
         JmmNode leftSide = node.getChild(0);
         JmmNode rightSide = node.getChild(1);
@@ -67,34 +52,38 @@ public class OptimizerConstantPropagation extends AJmmVisitor<HashMap<String, Jm
 
         if (rightSide.isInstance(Kind.INTEGER_LITERAL) || rightSide.isInstance(Kind.BOOLEAN_LITERAL)) {
             contextMap.put(leftSide.get("name"), rightSide);
-        }
-
-        if (rightSide.isInstance(Kind.BINARY_EXPR)) {
+        } else {
+            // Se for uma expressão que não é literal, remove do contexto, pois não é constante
             contextMap.remove(leftSide.get("name"));
         }
 
         return "";
     }
 
-    /**
-     * Processa uma referência a variável. Se a variável for constante, substitui a referência pelo valor constante.
-     */
     public String processVariableReference(JmmNode node, HashMap<String, JmmNode> contextMap) {
         String variableName = node.get("name");
         if (contextMap.containsKey(variableName)) {
             JmmNode constantValue = contextMap.get(variableName);
-            JmmNode newNode = new JmmNodeImpl(List.of(constantValue.getKind()));
-            newNode.put("value", constantValue.get("value"));
-            updateNode(node, newNode);
-            return "modified";
+
+            if (destructive) {
+                // Substitui o nó na AST por literal apenas se modo destrutivo estiver ativo
+                JmmNode newNode = new JmmNodeImpl(List.of(constantValue.getKind()));
+                newNode.put("value", constantValue.get("value"));
+
+                // Se for boolean, adicione também o atributo de tipo, se necessário
+                if (constantValue.isInstance(Kind.BOOLEAN_LITERAL)) {
+                    newNode.put("type", "boolean");
+                } else if (constantValue.isInstance(Kind.INTEGER_LITERAL)) {
+                    newNode.put("type", "int");
+                }
+                updateNode(node, newNode);
+                return "modified";
+            }
         }
         return "";
     }
 
-    /**
-     * Processa uma instrução while. Visita a condição e o corpo do laço.
-     */
-    public String processWhileStatement(JmmNode node, HashMap<String, JmmNode> contextMap) {
+    private String processWhileStatement(JmmNode node, HashMap<String, JmmNode> contextMap) {
         JmmNode condition = node.getChild(0);
         JmmNode body = node.getChild(1);
         visit(body, contextMap);
@@ -102,21 +91,14 @@ public class OptimizerConstantPropagation extends AJmmVisitor<HashMap<String, Jm
         return "";
     }
 
-    /**
-     * Processa uma instrução if. Optimiza a condição e os blocos if/else.
-     */
-    public String processIfStatement(JmmNode node, HashMap<String, JmmNode> contextMap) {
+    private String processIfStatement(JmmNode node, HashMap<String, JmmNode> contextMap) {
         JmmNode condition = node.getChild(0);
-        if (condition.isInstance(Kind.BINARY_EXPR)) {
-            visit(condition, contextMap);
-        }
+        visit(condition, contextMap);
 
-        // Optimiza o bloco if
         JmmNode ifBlock = node.getChild(1);
         visit(ifBlock, contextMap);
         processBlockStatements(ifBlock, contextMap);
 
-        // Optimiza o bloco else
         JmmNode elseBlock = node.getChild(2);
         visit(elseBlock, contextMap);
         processBlockStatements(elseBlock, contextMap);
@@ -124,9 +106,6 @@ public class OptimizerConstantPropagation extends AJmmVisitor<HashMap<String, Jm
         return "";
     }
 
-    /**
-     * Processa os statements dentro de um bloco (if/else).
-     */
     private void processBlockStatements(JmmNode block, HashMap<String, JmmNode> contextMap) {
         for (JmmNode statement : block.getChildren()) {
             if (statement.isInstance(Kind.ASSIGNMENT)) {
@@ -135,14 +114,10 @@ public class OptimizerConstantPropagation extends AJmmVisitor<HashMap<String, Jm
         }
     }
 
-    /**
-     * Substitui um nó original por um novo nó na árvore.
-     */
     private void updateNode(JmmNode originalNode, JmmNode newNode) {
         JmmNode parentStatement = originalNode.getParent();
         if (parentStatement != null) {
-            List<JmmNode> siblings = parentStatement.getChildren();
-            int index = siblings.indexOf(originalNode);
+            int index = parentStatement.getChildren().indexOf(originalNode);
             parentStatement.setChild(newNode, index);
         } else {
             System.out.println("ERROR: Parent statement is null.");

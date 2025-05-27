@@ -37,8 +37,8 @@ public class JmmOptimizationImpl implements JmmOptimization {
             String postCpResult, postCfResult;
 
             do {
-                optimizerCp = new OptimizerConstantPropagation(semanticsResult.getSymbolTable());
-                optimizerCf = new OptimizerConstantFolding(semanticsResult.getSymbolTable());
+                optimizerCp = new OptimizerConstantPropagation(semanticsResult.getSymbolTable(), true);
+                optimizerCf = new OptimizerConstantFolding(semanticsResult.getSymbolTable(), true);
 
                 postCpResult = optimizerCp.visit(semanticsResult.getRootNode(), new HashMap<>());
 
@@ -52,8 +52,16 @@ public class JmmOptimizationImpl implements JmmOptimization {
 
     @Override
     public OllirResult optimize(OllirResult ollirResult) {
+        var config = ollirResult.getConfig();
+
+        // Check if register allocation is enabled
+        if (config.getOrDefault("registerAllocation", "-1").equals("-1")){
+            return ollirResult;
+        }
+
+        RegisterAllocationOpt registerAllocationOpt = new RegisterAllocationOpt(ollirResult);
+        registerAllocationOpt.allocateRegisters();
+
         return ollirResult;
     }
-
-
 }

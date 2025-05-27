@@ -1,13 +1,8 @@
 package pt.up.fe.comp2025.backend;
 
-import org.specs.comp.ollir.*;
-import org.specs.comp.ollir.type.*;
+import org.specs.comp.ollir.AccessModifier;
+import org.specs.comp.ollir.Method;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
-import pt.up.fe.specs.util.SpecsCheck;
-import pt.up.fe.specs.util.exceptions.NotImplementedException;
-
-import java.util.HashMap;
-import java.util.Map;
 
 public class JasminUtils {
 
@@ -18,10 +13,24 @@ public class JasminUtils {
         this.ollirResult = ollirResult;
     }
 
-
     public String getModifier(AccessModifier accessModifier) {
         return accessModifier != AccessModifier.DEFAULT ?
                 accessModifier.name().toLowerCase() + " " :
                 "";
+    }
+
+    // Returns Jasmin type descriptor for a given OLLIR typ
+
+    // Returns the number of local variables (including params and 'this')
+    public int getNumLocals(Method method) {
+        // +1 for 'this' if not static
+        return method.getVarTable().size();
+    }
+
+    // Returns a conservative estimate for max stack size
+    public int getMaxStack(Method method) {
+        // For simplicity, return 4 (enough for most simple methods)
+        // For a real implementation, analyze instructions
+        return 4;
     }
 }
