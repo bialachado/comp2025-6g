@@ -64,6 +64,14 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         StringBuilder code = new StringBuilder();
 
+        for (String imp : table.getImports()) {
+            code.append("import ")
+                    .append(imp)
+                    .append(";")
+                    .append(NL);
+        }
+        code.append(NL);
+
         node.getChildren().stream()
                 .map(this::visit)
                 .forEach(code::append);
@@ -151,8 +159,20 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         code.append(name);
 
         // params
-        var paramList = node.getChildren(PARAM).stream().map(this::visit).collect(Collectors.joining(", "));
-
+        String paramList = "";
+        if (isMain) {
+            paramList = "args.array.String";
+        } else {
+            var paramsNodes = node.getChildren(PARAMS);
+            if (paramsNodes.isEmpty()) {
+                paramList = "";
+            } else {
+                paramList = paramsNodes.get(0).getChildren(PARAM)
+                        .stream()
+                        .map(this::visit)
+                        .collect(Collectors.joining(", "));
+            }
+        }
         code.append("(").append(paramList).append(")");
 
         // type
@@ -193,7 +213,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
     private String visitParam(JmmNode node, Void unused) {
 
         var typeCode = ollirTypes.toOllirType(node.getChild(0));
-        var id = node.get("name");
+        var id = node.get("paramName");
 
         String code = id + typeCode;
 
@@ -203,25 +223,26 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
     // Visitar o nó com o return
     private String visitReturn(JmmNode node, Void unused) {
+        var declaredRet = table.getReturnType(currentMethod);
         Type retType = node.getNumChildren() > 0
-                ? types.getExprType(node.getChild(0))
+                ? new Type(declaredRet.getName(), declaredRet.isArray())
                 : new Type("void", false);
-
-        StringBuilder code = new StringBuilder();
 
         var expr = node.getNumChildren() > 0
                 ? exprVisitor.visit(node.getChild(0))
                 : OllirExprResult.EMPTY;
 
-
+        StringBuilder code = new StringBuilder();
         code.append(expr.getComputation());
-        code.append("ret");
-        code.append(ollirTypes.toOllirType(retType));
-        code.append(SPACE);
 
-        code.append(expr.getCode());
+        String ollirRetType = ollirTypes.toOllirType(retType);
+        code.append("ret").append(ollirRetType).append(" ");
 
-        code.append(END_STMT);
+        String exprCode = expr.getCode();
+        String baseName = exprCode.contains(".")
+                ? exprCode.substring(0, exprCode.indexOf('.'))
+                : exprCode;
+        code.append(baseName).append(ollirRetType).append(END_STMT);
 
         return code.toString();
     }
@@ -269,7 +290,7 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         String arrayO = ollirTypes.toOllirType(arrayT);        // ex: ".array.i32"
         String elemO = ollirTypes.toOllirType(new Type(arrayT.getName(), false)); // ex: ".i32"
 
-        code.append(varName).append(arrayO)
+        code.append(varName)
                 .append("[")
                 .append(idx.getCode())
                 .append("].")
@@ -295,12 +316,45 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
                     .toList();
             args.forEach(a -> code.append(a.getComputation()));
 
-            code.append("invokestatic(")
-                    .append(call.get("caller"))
+            String callerName = call.get("caller");
+            boolean isStaticCall =
+                    callerName.equals(table.getClassName())
+                            || callerName.equals(table.getSuper())
+                            || table.getImports().contains(callerName);
+
+            String callTarget;
+            if (!isStaticCall) {
+                var local = table.getLocalVariables(currentMethod).stream()
+                        .filter(v -> v.getName().equals(callerName))
+                        .findFirst();
+                if (local.isPresent()) {
+                    callTarget = callerName + "." + local.get().getType().getName();
+                } else {
+                    var param = table.getParameters(currentMethod).stream()
+                            .filter(p -> p.getName().equals(callerName))
+                            .findFirst();
+                    if (param.isPresent()) {
+                        callTarget = callerName + "." + param.get().getType().getName();
+                    } else if (callerName.equals("this")) {
+                        callTarget = "this." + table.getClassName();
+                    } else {
+                        var field = table.getFields().stream()
+                                .filter(f -> f.getName().equals(callerName))
+                                .findFirst()
+                                .orElseThrow();
+                        callTarget = callerName + "." + field.getType().getName();
+                    }
+                }
+            } else {
+                callTarget = callerName;
+            }
+
+            code.append(isStaticCall ? "invokestatic(" : "invokevirtual(")
+                    .append(callTarget)
                     .append(", \"").append(call.get("name")).append("\"");
             args.forEach(a -> code.append(", ").append(a.getCode()));
             code.append(")")
-                    .append(".V")       // já que agora TypeUtils devolve void
+                    .append(".V")
                     .append(";")
                     .append("\n");
 

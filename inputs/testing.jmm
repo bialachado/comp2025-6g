@@ -1,6 +1,9 @@
-import A.B.C.D;
-class lll {
-    public int foo(int a){
-        return 1;
+import A;
+
+class B {
+    public int x(){
+        A a;
+        a = new A();
+        return 0;
     }
 }

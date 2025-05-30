@@ -48,7 +48,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
     @Override
     protected void buildVisitor() {
-        addVisit(VAR_REF_EXPR, this::visitVarRef);
+        addVisit(VAR_REF_EXPR, this::visitVarRefExpr);
         addVisit(BINARY_EXPR, this::visitBinExpr);
         addVisit(INTEGER_LITERAL, this::visitInteger);
         addVisit(BOOLEAN_LITERAL, this::visitBooleanLiteral);
@@ -61,10 +61,15 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         addVisit(NEW_OBJECT, this::visitNewObject);
         addVisit(FUNC_EXPR, this::visitFuncExpr);
         addVisit(OBJECT, this::visitObject);
+        addVisit(PARENTHESES, this::visitParens);
 
         setDefaultVisit(this::defaultVisit);
     }
 
+
+    private OllirExprResult visitParens(JmmNode node, Void unused) {
+        return visit(node.getChild(0));
+    }
 
     private OllirExprResult visitInteger(JmmNode node, Void unused) {
         var intType = TypeUtils.newIntType();
@@ -145,30 +150,33 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         return new OllirExprResult(code, computation);
     }
 
-    private OllirExprResult visitVarRef(JmmNode node, Void unused) {
-        var id = node.get("name");
+
+    public OllirExprResult visitVarRefExpr(JmmNode node, Void unused) {
+        String id = node.get("name");
         Type type = types.getExprType(node);
         String ollirType = ollirTypes.toOllirType(type);
 
         boolean isField = table.getFields().stream()
-                .anyMatch(field -> field.getName().equals(id))
-                && table.getLocalVariables(currentMethod).stream().noneMatch(var -> var.getName().equals(id))
-                && table.getParameters(currentMethod).stream().noneMatch(param -> param.getName().equals(id));
-
+                .anyMatch(f -> f.getName().equals(id))
+                && table.getLocalVariables(currentMethod).stream().noneMatch(v -> v.getName().equals(id))
+                && table.getParameters(currentMethod).stream().noneMatch(p -> p.getName().equals(id));
 
         if (isField) {
             if (fieldTemps.containsKey(id)) {
                 return fieldTemps.get(id);
             }
-
             String temp = ollirTypes.nextTemp() + ollirType;
             StringBuilder comp = new StringBuilder();
-            comp.append(temp).append(" :=.")
-                    .append(ollirType.substring(1))
-                    .append(" getfield(this, ").append(id).append(ollirType).append(")")
-                    .append(ollirType).append(END_STMT);
+            comp.append(temp)
+                    .append(" :=.")
+                    .append(ollirType.substring(1))       // tira o ponto do sufixo
+                    .append(" getfield(this, ")
+                    .append(id).append(ollirType)
+                    .append(")")
+                    .append(ollirType)
+                    .append(END_STMT);
 
-            OllirExprResult res = new OllirExprResult(temp, comp);
+            OllirExprResult res = new OllirExprResult(temp, comp.toString());
             fieldTemps.put(id, res);
             return res;
         }
@@ -254,23 +262,63 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
 
     private OllirExprResult visitStaticMethodCall(JmmNode node, Void unused) {
-        String className = node.get("caller");
+        String callerName = node.get("caller");
         String methodName = node.get("name");
 
-        List<OllirExprResult> args = node.getChildren().stream().map(this::visit).collect(Collectors.toList());
-
-        var returnType = types.getExprType(node);
-        String retOllirType = ollirTypes.toOllirType(returnType);
-        String temp = ollirTypes.nextTemp() + retOllirType;
+        List<OllirExprResult> args = node.getChildren().stream()
+                .map(this::visit)
+                .collect(Collectors.toList());
 
         StringBuilder comp = new StringBuilder();
         args.forEach(a -> comp.append(a.getComputation()));
 
+        var returnType = types.getExprType(node);
+        String retOllirType = ollirTypes.toOllirType(returnType);   // ex.: ".i32"
+        String retType = retOllirType.substring(1);           // ex.: "i32"
+        String temp = ollirTypes.nextTemp() + retOllirType; // e.g. "tmp2.i32"
+
+        boolean isInstance = table.getLocalVariables(currentMethod).stream()
+                .anyMatch(v -> v.getName().equals(callerName))
+                || table.getParameters(currentMethod).stream()
+                .anyMatch(p -> p.getName().equals(callerName))
+                || table.getFields().stream()
+                .anyMatch(f -> f.getName().equals(callerName))
+                || callerName.equals("this");
+
+        String callTarget;
+        if (isInstance) {
+            var local = table.getLocalVariables(currentMethod).stream()
+                    .filter(v -> v.getName().equals(callerName))
+                    .findFirst();
+            if (local.isPresent()) {
+                callTarget = callerName + "." + local.get().getType().getName();
+            } else {
+                var param = table.getParameters(currentMethod).stream()
+                        .filter(p -> p.getName().equals(callerName))
+                        .findFirst();
+                if (param.isPresent()) {
+                    callTarget = callerName + "." + param.get().getType().getName();
+                } else {
+                    if (callerName.equals("this")) {
+                        callTarget = "this." + table.getClassName();
+                    } else {
+                        var field = table.getFields().stream()
+                                .filter(f -> f.getName().equals(callerName))
+                                .findFirst()
+                                .orElseThrow(() -> new RuntimeException("Unknown caller: " + callerName));
+                        callTarget = callerName + "." + field.getType().getName();
+                    }
+                }
+            }
+        } else {
+            callTarget = callerName;
+        }
+
         comp.append(temp)
                 .append(" :=.")
-                .append(retOllirType.substring(1))
-                .append(" invokestatic(")
-                .append(className)
+                .append(retType)
+                .append(isInstance ? " invokevirtual(" : " invokestatic(")
+                .append(callTarget)
                 .append(", \"").append(methodName).append("\"");
         args.forEach(a -> comp.append(", ").append(a.getCode()));
         comp.append(")")
@@ -347,24 +395,18 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
 
     private OllirExprResult visitObject(JmmNode node, Void unused) {
-        String name = node.get("name");
-        return new OllirExprResult(name + "." + table.getClassName());
+        return visitVarRefExpr(node, unused);
     }
 
 
     private OllirExprResult visitArrayDeclaration(JmmNode node, Void unused) {
-        var size = visit(node.getChild(0));
+        OllirExprResult sizeRes = visit(node.getChild(0));
+        StringBuilder comp = new StringBuilder(sizeRes.getComputation());
 
-        String temp = ollirTypes.nextTemp() + ".array.i32";
+        String sizeCode = sizeRes.getCode();
+        String code = "new(array, " + sizeCode + ").array.i32";
 
-        StringBuilder comp = new StringBuilder();
-        comp.append(size.getComputation());
-        comp.append(temp)
-                .append(" :=.array.i32 new(array, ")
-                .append(size.getCode())
-                .append(").array.i32;\n");
-
-        return new OllirExprResult(temp, comp);
+        return new OllirExprResult(code, comp);
     }
 
 
