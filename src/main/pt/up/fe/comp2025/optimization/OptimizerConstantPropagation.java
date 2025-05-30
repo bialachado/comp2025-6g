@@ -85,15 +85,42 @@ public class OptimizerConstantPropagation extends AJmmVisitor<HashMap<String, Jm
 
     private String processWhileStatement(JmmNode node, HashMap<String, JmmNode> contextMap) {
         JmmNode condition = node.getChild(0);
+        visit(condition, contextMap); // Propagate constants into the condition's sub-expressions
+
+        // Fetch the condition node from the AST again, as 'visit' might have replaced it
+        // (e.g., if the condition was a simple VarRefExpr that got replaced by a Literal).
+        JmmNode currentConditionInAST = node.getChild(0);
+
+        // If constant propagation resulted in the condition itself becoming an IntegerLiteral,
+        // convert it to a BooleanLiteral.
+        if (currentConditionInAST.isInstance(Kind.INTEGER_LITERAL)) {
+            String value = currentConditionInAST.get("value");
+            JmmNode boolNode = new JmmNodeImpl(java.util.Collections.singletonList(Kind.BOOLEAN_LITERAL.name()));
+            boolNode.put("value", value.equals("0") ? "false" : "true");
+            boolNode.put("type", "boolean");
+            updateNode(currentConditionInAST, boolNode); // Update the AST
+        }
+        // Complex expressions (e.g., BinaryExpr that became '0 < 3') are left for OptimizerConstantFolding.
+
         JmmNode body = node.getChild(1);
         visit(body, contextMap);
-        visit(condition, contextMap);
         return "";
     }
 
     private String processIfStatement(JmmNode node, HashMap<String, JmmNode> contextMap) {
         JmmNode condition = node.getChild(0);
-        visit(condition, contextMap);
+        visit(condition, contextMap); // Propagate constants into the condition's sub-expressions
+
+        JmmNode currentConditionInAST = node.getChild(0);
+
+        if (currentConditionInAST.isInstance(Kind.INTEGER_LITERAL)) {
+            String value = currentConditionInAST.get("value");
+            JmmNode boolNode = new JmmNodeImpl(java.util.Collections.singletonList(Kind.BOOLEAN_LITERAL.name()));
+            boolNode.put("value", value.equals("0") ? "false" : "true");
+            boolNode.put("type", "boolean");
+            updateNode(currentConditionInAST, boolNode);
+        }
+        // Complex expressions are left for OptimizerConstantFolding.
 
         JmmNode ifBlock = node.getChild(1);
         visit(ifBlock, contextMap);

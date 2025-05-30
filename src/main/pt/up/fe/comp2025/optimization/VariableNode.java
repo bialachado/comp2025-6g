@@ -32,6 +32,10 @@ public class VariableNode {
         this.register = register;
     }
 
+    public Integer getColor() {
+        return register;
+    }
+
     public boolean isRegBeingUsed(Integer register){
         for(VariableNode v : this.edges){
             if(register != null && register.equals(v.getRegister())){

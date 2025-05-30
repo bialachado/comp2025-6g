@@ -75,6 +75,16 @@ public class InterferenceGraph {
         return null;
     }
 
+    public int getNumColors() {
+        Set<Integer> colors = new HashSet<>();
+        for (VariableNode node : variableNodeList) {
+            if (node.getColor() != null) {
+                colors.add(node.getColor());
+            }
+        }
+        return colors.size();
+    }
+
     public void analyze(JmmNode root, SymbolTable symbolTable) {
         variableNodesMap = new HashMap<>();
 

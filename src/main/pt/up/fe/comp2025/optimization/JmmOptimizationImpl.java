@@ -32,19 +32,33 @@ public class JmmOptimizationImpl implements JmmOptimization {
     @Override
     public JmmSemanticsResult optimize(JmmSemanticsResult semanticsResult) {
         if (semanticsResult.getConfig().getOrDefault("optimize", "false").equals("true")) {
-            OptimizerConstantPropagation optimizerCp;
-            OptimizerConstantFolding optimizerCf;
-            String postCpResult, postCfResult;
+            // Run a limited number of optimization passes
+            boolean changed;
+            int iterations = 0;
+            final int MAX_ITERATIONS = 5; // Prevent infinite loops
 
             do {
-                optimizerCp = new OptimizerConstantPropagation(semanticsResult.getSymbolTable(), true);
-                optimizerCf = new OptimizerConstantFolding(semanticsResult.getSymbolTable(), true);
+                changed = false;
+                iterations++;
 
-                postCpResult = optimizerCp.visit(semanticsResult.getRootNode(), new HashMap<>());
+                // First propagate constants
+                OptimizerConstantPropagation optimizerCp = new OptimizerConstantPropagation(semanticsResult.getSymbolTable(), true);
+                String cpResult = optimizerCp.visit(semanticsResult.getRootNode(), new HashMap<>());
+                changed = changed || (cpResult != null && !cpResult.isEmpty() && cpResult.contains("modified"));
 
-                postCfResult = optimizerCf.visit(semanticsResult.getRootNode(), new HashMap<>());
+                // Then fold expressions
+                OptimizerConstantFolding optimizerCf = new OptimizerConstantFolding(semanticsResult.getSymbolTable(), true);
+                optimizerCf.visit(semanticsResult.getRootNode(), new HashMap<>());
+                changed = changed || optimizerCf.changed();
 
-            } while (optimizerCf.changed() || postCpResult.equals("changed"));
+                // Ensure boolean expressions in conditions (only once at the end)
+                if (iterations == MAX_ITERATIONS || !changed) {
+                    BooleanConditionEnforcer booleanEnforcer = new BooleanConditionEnforcer();
+                    booleanEnforcer.visit(semanticsResult.getRootNode(), null);
+                    // Don't count this as a change to avoid extra iterations
+                }
+
+            } while (changed && iterations < MAX_ITERATIONS);
         }
 
         return semanticsResult;
@@ -55,7 +69,7 @@ public class JmmOptimizationImpl implements JmmOptimization {
         var config = ollirResult.getConfig();
 
         // Check if register allocation is enabled
-        if (config.getOrDefault("registerAllocation", "-1").equals("-1")){
+        if (config.getOrDefault("registerAllocation", "-1").equals("-1")) {
             return ollirResult;
         }
 
