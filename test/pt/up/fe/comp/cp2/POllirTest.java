@@ -526,4 +526,41 @@ public class POllirTest {
         assertTrue("Should contain array access", ollir.contains("["));  // ex: arr[i]
         assertTrue("Should contain arithmetic operation", ollir.contains("+.i32"));
     }
+
+    @Test
+    public void testNew() {
+        String code = """
+                    import X; 
+                    import Y;
+                
+                    class A {
+                        public int A() {
+                            return 0;
+                        }
+                
+                        public int bar() {
+                            return 42;
+                        }
+                
+                        public int foo(int a, int b) {
+                            X k;
+                            k = new X();
+                            k.fi();
+                            return a + b;
+                        }
+                
+                        public static void main(String[] args) {
+                            A obj;
+                            int result;
+                            obj = new A();
+                            result = obj.foo(obj.bar(), 5);
+                        }
+                    }
+                """;
+
+        OllirResult result = TestUtils.optimize(TestUtils.analyse(code));
+        System.out.println("OLLIR OUTPUT:\n" + result.getOllirCode());
+
+        assertTrue(result.getOllirCode().contains("invokevirtual(k.X, \"fi\").V;"));
+    }
 }
