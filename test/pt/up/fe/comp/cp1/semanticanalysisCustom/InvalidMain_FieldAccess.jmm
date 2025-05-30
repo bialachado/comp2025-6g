@@ -1,0 +1,7 @@
+class A {
+    int f;
+    public static void main(String[] args) {
+        A a = new A();
+        int x = a.f;  // acesso a campo de instância proibido
+    }
+}

@@ -1,0 +1,11 @@
+import B;
+
+class DuplicateField {
+    int a;
+
+    public int a(){
+        int b;
+        int b;
+        return 0;
+    }
+}

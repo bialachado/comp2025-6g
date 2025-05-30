@@ -74,7 +74,7 @@ methodDecl locals[boolean isPublic=false, boolean isMain=false]
         '{' (varDecl)* (stmt)* returnStmt '}' #MethodHasReturn
     | (PUBLIC {$isPublic=true;})? STATIC VOID name='main' {$isMain=true;}
         '(' ID ArraySuffix ID ')'
-        '{' (varDecl)* (stmt)* '}'                                          #MethodDoesNotHaveReturn
+        '{' (varDecl)* (stmt)* '}'  #MethodDoesNotHaveReturn
     ;
 
 
@@ -108,7 +108,6 @@ stmt
     | id '[' expr ']' '=' expr ';'                                              #ArrayAssign                            // Atribuição em arrays
     | IF '(' expr ')' stmt (ELSEIF '(' expr ')' stmt)* (ELSE stmt)?             #IfStmt                                 // Estrutura de controle if-else
     | WHILE '(' expr ')' stmt                                                   #WhileStmt                              // Estrutura de controle while
-    | FOR '(' stmt ';' expr ';' expr ')' stmt                                   #ForStmt                                // Estrutura de controle for
     | expr ';'                                                                  #ExprStmt                               // Expressões simples
     ;
 
@@ -116,7 +115,7 @@ stmt
 expr
     : expr '[' expr ']'                                                          #ArraySubscript                        // Indexação de array
     | expr '.' name=ID                                                           #FuncExpr                              // Acesso ao atributo .length
-    | caller=ID '.' name=ID '(' (expr (',' expr)*)? ')'                                 #StaticMethodCall
+    | caller=ID '.' name=ID '(' (expr (',' expr)*)? ')'                          #StaticMethodCall
     | expr '.' name=ID '(' (expr (',' expr)*)? ')'                               #FuncExpr                              // Chamada de método
     | NEW INT '[' expr ']'                                                       #ArrayDeclaration                      // Criação de novo array
     | NEW name=ID '(' ')'                                                        #NewObject                             // Instanciação de objeto
