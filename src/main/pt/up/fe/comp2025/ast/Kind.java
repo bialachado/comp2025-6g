@@ -50,7 +50,14 @@ public enum Kind {
     METHOD_HAS_RETURN,
     METHOD_DOES_NOT_HAVE_RETURN,
     STATIC_METHOD_CALL,
-    EXPR_STMT;
+    EXPR_STMT,
+    INT_ARRAY,
+    INT_VARARGS,
+    INT,
+    BOOLEAN,
+    CLASS_TYPE,
+    BRACKETS,
+    VAR_DECL_STMT;
 
     private final String name;
 

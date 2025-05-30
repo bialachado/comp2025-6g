@@ -275,4 +275,18 @@ public class SymbolTableTest {
         assertEquals("Local var name should be newVar", "newVar", locals.get(0).getName());
     }
 
+    @Test
+    public void duplicatedField() {
+        var semantics = test("symboltableCustom/DuplicateField.jmm", true);
+
+        var st = semantics.getSymbolTable();
+        var reports = semantics.getReports();
+        var locals = st.getLocalVariables("a");
+
+        assertEquals("Só deve ficar um campo na symbol table",
+                1, locals.size());
+
+        assertEquals("Deverá reportar um erro de duplicação",
+                1, reports.size());
+    }
 }

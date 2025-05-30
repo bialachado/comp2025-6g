@@ -74,7 +74,7 @@ methodDecl locals[boolean isPublic=false, boolean isMain=false]
         '{' (varDecl)* (stmt)* returnStmt '}' #MethodHasReturn
     | (PUBLIC {$isPublic=true;})? STATIC VOID name='main' {$isMain=true;}
         '(' ID ArraySuffix ID ')'
-        '{' (varDecl)* (stmt)* '}'                                          #MethodDoesNotHaveReturn
+        '{' (varDecl)* (stmt)* '}'  #MethodDoesNotHaveReturn
     ;
 
 

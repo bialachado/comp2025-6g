@@ -1,0 +1,6 @@
+class A {
+    public static void main(String[] args) {
+        int x;
+        x = 42;                 // só uso de locais e literais
+    }
+}

@@ -348,7 +348,7 @@ public class GrammarTest {
 
     @Test
     public void testMainMethodWithDifferentArgName() {
-        TestUtils.parseVerbose("static void main(String[] args123) {}", "methodDecl");
+        TestUtils.parseVerbose("public static void main(String[] args123) {}", "methodDecl");
     }
 
     @Test
@@ -363,7 +363,7 @@ public class GrammarTest {
                     boolean flag;
                     Foo obj;
                 
-                    static void main(String[] args) {
+                    public static void main(String[] args) {
                         x = 10;
                         arr[0] = x;
                         while(flag) {

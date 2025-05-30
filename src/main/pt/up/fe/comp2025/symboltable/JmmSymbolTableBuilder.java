@@ -8,10 +8,7 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.specs.util.SpecsCheck;
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 import static pt.up.fe.comp2025.ast.Kind.*;
 
@@ -76,17 +73,26 @@ public class JmmSymbolTableBuilder {
      * Obtém as declarações de importação da AST.
      */
     private List<String> buildImports(JmmNode root) {
-        List<String> imp = root.getChildren(Kind.IMPORT_DECL).stream()
-                .map(importNode -> {
-                    StringBuilder sb = new StringBuilder(importNode.get("name"));
-                    if (importNode.hasAttribute("values")) {
-                        for (String val : importNode.getObjectAsList("values", String.class)) {
-                            sb.append(".").append(val);
-                        }
-                    }
-                    return sb.toString();
-                })
-                .toList();
+        Set<String> seen = new HashSet<>();
+        List<String> imp = new ArrayList<>();
+
+        for (JmmNode importNode : root.getChildren(Kind.IMPORT_DECL)) {
+            StringBuilder sb = new StringBuilder(importNode.get("name"));
+            if (importNode.hasAttribute("values")) {
+                for (String val : importNode.getObjectAsList("values", String.class)) {
+                    sb.append(".").append(val);
+                }
+            }
+            String name = sb.toString();
+
+            if (seen.contains(name)) {
+                reports.add(newError(importNode, "Duplicated Import: " + name));
+            } else {
+                seen.add(name);
+                imp.add(name);
+            }
+        }
+
         return imp;
     }
 
@@ -94,18 +100,22 @@ public class JmmSymbolTableBuilder {
      * Obtém os campos (atributos) da classe.
      */
     private List<Symbol> buildFields(JmmNode classDecl) {
-
         List<Symbol> symbolList = new ArrayList<>();
+        Set<String> seen = new HashSet<>();  // rastreia nomes já adicionados
+
         for (JmmNode varDeclNode : classDecl.getChildren("VarDecl")) {
             if (varDeclNode.hasAttribute("name")) {
+                String varDeclNodeName = varDeclNode.get("name");
+                if (seen.contains(varDeclNodeName)) {
+                    reports.add(newError(varDeclNode, "Duplicated Field: " + varDeclNodeName));
+                    continue;
+                }
+                seen.add(varDeclNodeName);
 
-                String varDeclNodeName = varDeclNode.get("name"); // Extrair o nome da variável
-                JmmNode varDeclNodeType = varDeclNode.getChild(0); // Extrair o tipo da variável
-
-                Type type = getType(varDeclNodeType); // Obter um tipo com Type
+                JmmNode varDeclNodeType = varDeclNode.getChild(0);
+                Type type = getType(varDeclNodeType);
                 Symbol symbol = new Symbol(type, varDeclNodeName);
                 symbolList.add(symbol);
-
             }
         }
 
@@ -116,9 +126,20 @@ public class JmmSymbolTableBuilder {
      * Obtém os nomes dos métodos da classe.
      */
     private List<String> buildMethods(JmmNode classDecl) {
-        return classDecl.getChildren(METHOD_DECL).stream()
-                .map(method -> method.get("name"))
-                .toList();
+        List<String> methodList = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+
+        for (JmmNode method : classDecl.getChildren(METHOD_DECL)) {
+            String name = method.get("name");
+            if (seen.contains(name)) {
+                reports.add(newError(method, "Duplicated Method: " + name));
+            } else {
+                seen.add(name);
+                methodList.add(name);
+            }
+        }
+
+        return methodList;
     }
 
     /**
@@ -143,14 +164,34 @@ public class JmmSymbolTableBuilder {
      */
     private Map<String, List<Symbol>> buildParams(JmmNode classDecl) {
         Map<String, List<Symbol>> paramsMap = new HashMap<>();
-        for (var method : classDecl.getChildren(METHOD_DECL)) {
+        for (JmmNode method : classDecl.getChildren(METHOD_DECL)) {
             String methodName = method.get("name");
-            List<Symbol> parameters = method.getChildren(PARAMS).isEmpty() ?
-                    new ArrayList<>() :
-                    method.getChildren(PARAMS).get(0).getChildren(PARAM).stream()
-                            .map(param -> new Symbol(getType(param.getChild(0)), param.get("paramName")))
-                            .toList();
-            paramsMap.put(methodName, parameters);
+            List<Symbol> rawParams = method.getChildren(PARAMS).isEmpty()
+                    ? new ArrayList<>()
+                    : method.getChildren(PARAMS).get(0).getChildren(PARAM).stream()
+                    .map(param -> new Symbol(
+                            getType(param.getChild(0)),
+                            param.get("paramName")))
+                    .toList();
+
+            List<Symbol> filtered = new ArrayList<>();
+            Set<String> seenParams = new HashSet<>();
+            for (Symbol sym : rawParams) {
+                String pName = sym.getName();
+                if (seenParams.contains(pName)) {
+                    JmmNode node = method.getChildren(PARAMS).get(0).getChildren(PARAM)
+                            .stream()
+                            .filter(p -> p.get("paramName").equals(pName))
+                            .findFirst().orElse(method);
+                    reports.add(newError(node, "Duplicated Param in "
+                            + methodName + ": " + pName));
+                } else {
+                    seenParams.add(pName);
+                    filtered.add(sym);
+                }
+            }
+
+            paramsMap.put(methodName, filtered);
         }
         return paramsMap;
     }
@@ -160,14 +201,31 @@ public class JmmSymbolTableBuilder {
      */
     private Map<String, List<Symbol>> buildLocals(JmmNode classDecl) {
         Map<String, List<Symbol>> map = new HashMap<>();
-        for (var method : classDecl.getChildren(METHOD_DECL)) {
+        for (JmmNode method : classDecl.getChildren(METHOD_DECL)) {
             String name = method.get("name");
-            List<Symbol> locals = method.getChildren(VAR_DECL).stream()
+            List<Symbol> rawLocals = method.getChildren(VAR_DECL).stream()
                     .map(varDecl -> new Symbol(
                             getType(varDecl.getChild(0)),
                             varDecl.get("name")))
                     .toList();
-            map.put(name, locals);
+
+            List<Symbol> filtered = new ArrayList<>();
+            Set<String> seenLocals = new HashSet<>();
+            for (Symbol sym : rawLocals) {
+                String vName = sym.getName();
+                if (seenLocals.contains(vName)) {
+                    JmmNode node = method.getChildren(VAR_DECL).stream()
+                            .filter(v -> v.get("name").equals(vName))
+                            .findFirst().orElse(method);
+                    reports.add(newError(node, "Duplicated Local in "
+                            + name + ": " + vName));
+                } else {
+                    seenLocals.add(vName);
+                    filtered.add(sym);
+                }
+            }
+
+            map.put(name, filtered);
         }
         return map;
     }

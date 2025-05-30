@@ -444,7 +444,6 @@ public class SemanticAnalysisTest {
     }
 
 
-    // 2. Casos sem erros (mustPass)
     @Test
     public void ThisAsObjectOk() {
         var result = TestUtils.analyse(
@@ -465,6 +464,46 @@ public class SemanticAnalysisTest {
     public void ImportedStaticCallOk() {
         var result = TestUtils.analyse(
                 SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ImportedStaticCallOk.jmm")
+        );
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void ReturnTypeMismatch() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ReturnTypeMismatch.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void validMain_NoInstanceCallsOrFields() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ValidMain.jmm")
+        );
+        TestUtils.noErrors(result);
+    }
+
+    @Test
+    public void error_InstanceMethodCallInMain() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/InvalidMain_InstanceCall.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void error_FieldAccessInMain() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/InvalidMain_FieldAccess.jmm")
+        );
+        TestUtils.mustFail(result);
+    }
+
+    @Test
+    public void validMain_CallingLengthIsOk() {
+        var result = TestUtils.analyse(
+                SpecsIo.getResource("pt/up/fe/comp/cp1/semanticanalysisCustom/ValidMain_Length.jmm")
         );
         TestUtils.noErrors(result);
     }

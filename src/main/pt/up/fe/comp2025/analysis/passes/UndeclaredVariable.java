@@ -33,6 +33,10 @@ public class UndeclaredVariable extends AnalysisVisitor {
 
         var varRefName = varRefExpr.get("name");
 
+        if (currentMethod.equals("main") && varRefName.equals("args")) {
+            return null;
+        }
+
         // Var is a parameter, return
         if (table.getParameters(currentMethod).stream()
                 .anyMatch(param -> param.getName().equals(varRefName))) {
