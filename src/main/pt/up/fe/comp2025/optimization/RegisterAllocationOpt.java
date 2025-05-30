@@ -231,7 +231,12 @@ public class RegisterAllocationOpt {
             }
 
             // Set the method's maximum number of locals - this is what the test is checking
-            method.getVarTable().put(".maxlocals", new Descriptor(VarScope.FIELD, newVarTable.size()));
+            int maxLocal = 0;
+            for (Descriptor desc : newVarTable.values()) {
+                maxLocal = Math.max(maxLocal, desc.getVirtualReg() + 1);
+            }
+            method.getVarTable().put(".maxlocals", new Descriptor(VarScope.FIELD, maxLocal));
+
         }
     }
 }

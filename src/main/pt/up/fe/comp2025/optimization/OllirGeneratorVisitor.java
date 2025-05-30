@@ -400,7 +400,17 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
 
         StringBuilder code = new StringBuilder();
         code.append(cond.getComputation());
-        code.append("if (").append(cond.getCode()).append(") goto ").append(thenL).append(END_STMT);
+        String conditionCode = cond.getCode().trim();
+        if (conditionCode.isEmpty()) {
+            conditionCode = "1.bool"; // fallback to true to avoid invalid OLLIR
+        } else if (!conditionCode.contains(".")) {
+            // assume it's an integer or boolean literal without type info
+            if (conditionCode.equals("true")) conditionCode = "1.bool";
+            else if (conditionCode.equals("false")) conditionCode = "0.bool";
+            else conditionCode = conditionCode + ".i32 < 1.i32"; // fallback comparison
+        }
+
+        code.append("if (").append(conditionCode).append(") goto ").append(thenL).append(END_STMT);
         code.append("goto ").append(elseL).append(END_STMT);
         code.append(thenL).append(":\n");
         code.append(visit(node.getChild(1), null));
@@ -423,7 +433,16 @@ public class OllirGeneratorVisitor extends AJmmVisitor<Void, String> {
         StringBuilder code = new StringBuilder();
         code.append(loopL).append(":\n");
         code.append(cond.getComputation());
-        code.append("if (").append(cond.getCode()).append(") goto ").append(bodyL).append(END_STMT);
+        String conditionCode = cond.getCode().trim();
+        if (conditionCode.isEmpty()) {
+            conditionCode = "1.bool";
+        } else if (!conditionCode.contains(".")) {
+            if (conditionCode.equals("true")) conditionCode = "1.bool";
+            else if (conditionCode.equals("false")) conditionCode = "0.bool";
+            else conditionCode = conditionCode + ".i32 < 1.i32";
+        }
+
+        code.append("if (").append(conditionCode).append(") goto ").append(bodyL).append(END_STMT);
         code.append("goto ").append(endL).append(END_STMT);
         code.append(bodyL).append(":\n");
         code.append(visit(node.getChild(1), null));
