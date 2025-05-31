@@ -1,6 +1,0 @@
-// ...existing code...
-if(isParenthesized(exp)){
-    // Recursively generate code for the expression inside the parentheses
-    return generateExpression(exp.inner());
-}
-// ...existing code...

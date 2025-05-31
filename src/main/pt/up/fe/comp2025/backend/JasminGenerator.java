@@ -4,10 +4,7 @@ import org.specs.comp.ollir.ClassUnit;
 import org.specs.comp.ollir.LiteralElement;
 import org.specs.comp.ollir.Method;
 import org.specs.comp.ollir.Operand;
-import org.specs.comp.ollir.inst.AssignInstruction;
-import org.specs.comp.ollir.inst.BinaryOpInstruction;
-import org.specs.comp.ollir.inst.ReturnInstruction;
-import org.specs.comp.ollir.inst.SingleOpInstruction;
+import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
 import org.specs.comp.ollir.type.ArrayType;
 import org.specs.comp.ollir.type.BuiltinType;
@@ -63,6 +60,12 @@ public class JasminGenerator {
         generators.put(Operand.class, this::generateOperand);
         generators.put(BinaryOpInstruction.class, this::generateBinaryOp);
         generators.put(ReturnInstruction.class, this::generateReturn);
+        generators.put(PutFieldInstruction.class, this::generatePutField);
+        generators.put(NewInstruction.class, this::generateNew);
+        generators.put(OpCondInstruction.class, this::generateOpCond);
+        generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
+        generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
+        generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
     }
 
     private String apply(TreeNode node) {
@@ -135,22 +138,45 @@ public class JasminGenerator {
     private String generateMethod(Method method) {
         currentMethod = method;
         var code = new StringBuilder();
-        var modifier = types.getModifier(method.getMethodAccessModifier());
-        var methodName = method.getMethodName();
-        // Build parameter types
+
+        // Gerar cabeçalho do método
+        String methodName = method.getMethodName();
+        String access = "public"; // ou detectar se é static, etc.
+        String returnType = types.getTypeDescriptor(method.getReturnType());
+        String params = method.getParams().stream()
+                .map(param -> types.getTypeDescriptor(param.getType()))
+                .collect(Collectors.joining());
+
+        boolean isStatic = method.isStaticMethod(); // ou outro flag seu
+        String staticPrefix = isStatic ? " static" : "";
+
+        code.append(".method ")
+                .append(access)
+                .append(staticPrefix)
+                .append(" ")
+                .append(methodName)
+                .append("(").append(params).append(")")
+                .append(returnType)
+                .append(NL);
+
+        // Gerar limites
         int locals = types.getNumLocals(method);
         int stack = types.getMaxStack(method);
         code.append(TAB).append(".limit stack ").append(stack).append(NL);
         code.append(TAB).append(".limit locals ").append(locals).append(NL);
+
+        // Gerar instruções
         for (var inst : method.getInstructions()) {
             var instCode = StringLines.getLines(apply(inst)).stream()
                     .collect(Collectors.joining(NL + TAB, TAB, NL));
             code.append(instCode);
         }
-        code.append(".end method\n");
+
+        code.append(".end method").append(NL);
         currentMethod = null;
         return code.toString();
     }
+
 
     private String generateAssign(AssignInstruction assign) {
         var code = new StringBuilder();
@@ -228,58 +254,24 @@ public class JasminGenerator {
         code.append(apply(binaryOp.getLeftOperand()));
         code.append(apply(binaryOp.getRightOperand()));
         var type = binaryOp.getLeftOperand().getType();
-        String typePrefix;
-        if (type instanceof BuiltinType) {
-            switch (((BuiltinType) type).getKind()) {
-                case INT32:
-                case BOOLEAN:
-                    typePrefix = "i";
-                    break;
-                default:
-                    throw new NotImplementedException(type);
-            }
-        } else {
-            throw new NotImplementedException(type);
-        }
-        String op;
-        switch (binaryOp.getOperation().getOpType()) {
-            case ADD:
-                op = "add";
-                break;
-            case MUL:
-                op = "mul";
-                break;
-            case AND:
-                op = "and";
-                break;
-            case LTH:
-                op = "lt";
-                break;
-            case GTE:
-                op = "ge";
-                break;
-            case SUB:
-                op = "sub";
-                break;
-            case DIV:
-                op = "div";
-                break;
-            default:
-                throw new NotImplementedException(binaryOp.getOperation().getOpType());
-        }
-        if (op.equals("lt")) {
-            String trueLabel = "LT_TRUE_" + System.identityHashCode(binaryOp);
-            String endLabel = "LT_END_" + System.identityHashCode(binaryOp);
-            code.append("if_icmplt ").append(trueLabel).append(NL);
-            code.append("iconst_0").append(NL);
-            code.append("goto ").append(endLabel).append(NL);
-            code.append(trueLabel).append(":").append(NL);
-            code.append("iconst_1").append(NL);
-            code.append(endLabel).append(":").append(NL);
-        } else if (op.equals("ge")) {
-            String trueLabel = "GE_TRUE_" + System.identityHashCode(binaryOp);
-            String endLabel = "GE_END_" + System.identityHashCode(binaryOp);
-            code.append("if_icmpge ").append(trueLabel).append(NL);
+        String typePrefix = switch (((BuiltinType) type).getKind()) {
+            case INT32, BOOLEAN -> "i";
+            default -> throw new NotImplementedException(type);
+        };
+        String op = switch (binaryOp.getOperation().getOpType()) {
+            case ADD -> "add";
+            case MUL -> "mul";
+            case AND -> "and";
+            case LTH -> "lt";
+            case GTE -> "ge";
+            case SUB -> "sub";
+            case DIV -> "div";
+            default -> throw new NotImplementedException(binaryOp.getOperation().getOpType());
+        };
+        if (op.equals("lt") || op.equals("ge")) {
+            String trueLabel = op.toUpperCase() + "_TRUE_" + System.identityHashCode(binaryOp);
+            String endLabel = op.toUpperCase() + "_END_" + System.identityHashCode(binaryOp);
+            code.append("if_icmp" + op).append(" ").append(trueLabel).append(NL);
             code.append("iconst_0").append(NL);
             code.append("goto ").append(endLabel).append(NL);
             code.append(trueLabel).append(":").append(NL);
@@ -322,5 +314,40 @@ public class JasminGenerator {
         }
         return code.toString();
     }
-}
 
+    private String generatePutField(PutFieldInstruction putField) {
+        var code = new StringBuilder();
+        code.append(apply(putField.getValue()));
+        code.append("putfield ").append(putField.getField()).append(NL);
+        return code.toString();
+    }
+
+    private String generateNew(NewInstruction newInst) {
+        // Cast to Operand to access getName()
+        return "new " + ((Operand) newInst.getOperands().get(0)).getName() + NL;
+    }
+
+    private String generateOpCond(OpCondInstruction opCond) {
+        var code = new StringBuilder();
+        code.append(apply(opCond.getOperands().get(0)));
+        code.append(apply(opCond.getOperands().get(1)));
+        code.append("if_icmp" + opCond.getCondition().toString().toLowerCase()).append(NL);
+        return code.toString();
+    }
+
+    private String generateInvokeVirtual(InvokeVirtualInstruction invokeVirtual) {
+        var code = new StringBuilder();
+        // Try getOperands().get(0) for the first operand
+        code.append(apply(invokeVirtual.getOperands().get(0)));
+        code.append("invokevirtual ").append(invokeVirtual.getMethodName()).append(NL);
+        return code.toString();
+    }
+
+    private String generateArrayLength(ArrayLengthInstruction arrayLength) {
+        return "arraylength" + NL;
+    }
+
+    private String generateInvokeStatic(InvokeStaticInstruction invokeStatic) {
+        return "invokestatic " + invokeStatic.getMethodName() + NL;
+    }
+}
