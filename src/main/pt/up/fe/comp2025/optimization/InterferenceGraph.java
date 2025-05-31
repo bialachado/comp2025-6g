@@ -111,6 +111,28 @@ public class InterferenceGraph {
             // Obtem lista dos statements do método
             List<JmmNode> statements = method.getChildren();
 
+            for (JmmNode stmt : statements) {
+                Set<String> def = getDefinedVariables(stmt);
+                Set<String> use = getUsedVariables(stmt);
+
+                // Adiciona todas variáveis novas ao grafo, se ainda não estiverem
+                for (String varName : def) {
+                    if (!variableNodesMap.containsKey(varName)) {
+                        VariableNode newNode = new VariableNode(varName);
+                        variableNodesMap.put(varName, newNode);
+                        addLocalVariable(newNode);
+                    }
+                }
+
+                for (String varName : use) {
+                    if (!variableNodesMap.containsKey(varName)) {
+                        VariableNode newNode = new VariableNode(varName);
+                        variableNodesMap.put(varName, newNode);
+                        addLocalVariable(newNode);
+                    }
+                }
+            }
+
             // Construir live sets para análise reversa (live variables)
             List<java.util.Set<String>> liveOut = new java.util.ArrayList<>();
 

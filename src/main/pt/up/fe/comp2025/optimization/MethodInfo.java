@@ -43,7 +43,7 @@ public class MethodInfo {
         // Fill the graph with the method variables
         Set<String> allVariables = new HashSet<>();
 
-        // Coleta de variáveis usadas em def/use
+        // Collect variables used in def/use
         for (Instruction instruction : method.getInstructions()) {
             InstructionInfo info = instructionInfoMap.get(instruction);
             if (info == null) continue;
@@ -52,11 +52,11 @@ public class MethodInfo {
             allVariables.addAll(info.getUse());
         }
 
-        // Remover parâmetros e "this"
+        // Remove parameters and "this"
         allVariables.removeAll(getMethodParamsString());
         allVariables.remove("this");
 
-        // Adiciona as variáveis ao grafo de interferência
+        // Add variables to the interference graph
         for (String var : allVariables) {
             interferenceGraph.addLocalVariable(new VariableNode(var));
         }
@@ -66,7 +66,7 @@ public class MethodInfo {
             for (VariableNode varNode2 : interferenceGraph.getVariableNodeList()) {
                 if (!varNode2.getVarName().equals(varNode1.getVarName())) {
                     for (InstructionInfo instructionInfo : instructionInfoMap.values()) {
-                        Set<String> union = instructionInfo.getDef();
+                        Set<String> union = new HashSet<>(instructionInfo.getDef());
                         union.addAll(instructionInfo.getOut()); // union = Def U LiveOut
 
                         if (union.contains(varNode1.getVarName()) && union.contains(varNode2.getVarName())) {
@@ -115,6 +115,20 @@ public class MethodInfo {
     }
 
     public void allocateRegisters(Integer max_registers) {
+        int reg = 0;
+
+        // For non-static methods, "this" occupies the first register
+        if (!method.isStaticMethod()) {
+            method.getVarTable().get("this").setVirtualReg(reg++);
+        }
+
+        // Parameters occupy the next registers
+        for (Element param : method.getParams()) {
+            if (param instanceof Operand operand) {
+                method.getVarTable().get(operand.getName()).setVirtualReg(reg++);
+            }
+        }
+
         // Account for method parameters
         int minRegisterNum = method.getParams().size();
 
@@ -126,9 +140,13 @@ public class MethodInfo {
         while (!interferenceGraph.getStack().isEmpty()) {
             VariableNode varNode = interferenceGraph.getStack().pop();
 
+            // Ensure registers are allocated for all variables
             while (!varNode.isRegisterAvailable(currentReg)) {
                 currentReg++;
-                if (currentReg >= max_registers + minRegisterNum) return;
+                if (currentReg >= max_registers + minRegisterNum) {
+                    System.err.println("Register allocation exceeded maximum limit.");
+                    return;
+                }
             }
 
             varNode.setRegister(currentReg);
@@ -140,6 +158,11 @@ public class MethodInfo {
 
         for (VariableNode varNode : interferenceGraph.getLocalVariableNodeList()) {
             registerAllocation.put(varNode.getVarName(), varNode.getRegister());
+        }
+
+        System.out.println("VarTable keys:");
+        for (String var : method.getVarTable().keySet()) {
+            System.out.println(" - " + var + " -> reg " + method.getVarTable().get(var).getVirtualReg());
         }
     }
 }

@@ -69,7 +69,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private OllirExprResult visitParens(JmmNode node, Void unused) {
         return visit(node.getChild(0));
     }
-    
+
     private OllirExprResult visitInteger(JmmNode node, Void unused) {
         var intType = TypeUtils.newIntType();
         String ollirIntType = ollirTypes.toOllirType(intType);
@@ -354,7 +354,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
             StringBuilder comp = new StringBuilder();
             comp.append(arr.getComputation());
             comp.append(temp).append(" :=.i32 arraylength(")
-                    .append(arr.getCode()).append(").i32").append(END_STMT);
+                    .append(arr.getCode()).append(")").append(END_STMT);
             return new OllirExprResult(temp, comp);
         }
         if (node.getNumChildren() == 0) {
