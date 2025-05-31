@@ -1,14 +1,12 @@
 package pt.up.fe.comp2025.backend;
 
-import org.specs.comp.ollir.ClassUnit;
-import org.specs.comp.ollir.LiteralElement;
-import org.specs.comp.ollir.Method;
-import org.specs.comp.ollir.Operand;
+import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.tree.TreeNode;
 import org.specs.comp.ollir.type.ArrayType;
 import org.specs.comp.ollir.type.BuiltinType;
 import org.specs.comp.ollir.type.ClassType;
+import org.specs.comp.ollir.type.Type;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 import pt.up.fe.comp.jmm.report.Report;
 import pt.up.fe.specs.util.classmap.FunctionClassMap;
@@ -66,6 +64,8 @@ public class JasminGenerator {
         generators.put(InvokeVirtualInstruction.class, this::generateInvokeVirtual);
         generators.put(ArrayLengthInstruction.class, this::generateArrayLength);
         generators.put(InvokeStaticInstruction.class, this::generateInvokeStatic);
+        generators.put(GetFieldInstruction.class, this::generateGetField);
+        generators.put(InvokeSpecialInstruction.class, this::generateInvokeSpecial);
     }
 
     private String apply(TreeNode node) {
@@ -92,6 +92,70 @@ public class JasminGenerator {
         }
 
         return code;
+    }
+
+    private String loadElement(Element elem) {
+        if (elem instanceof LiteralElement literal) {
+            return "ldc " + literal.getLiteral() + "\n";
+        } else if (elem instanceof Operand operand) {
+            int varIndex = getVarIndex(operand.getName());
+            Type type = operand.getType();
+
+            if (type instanceof BuiltinType builtinType) {
+                switch (builtinType.getKind()) {
+                    case INT32:
+                        return "iload " + varIndex + "\n";
+                    case BOOLEAN:
+                        return "iload " + varIndex + "\n";
+                    default:
+                        throw new RuntimeException("Unsupported BuiltinType in loadElement: " + builtinType.getKind());
+                }
+            } else if (type instanceof ClassType || type instanceof ArrayType) {
+                return "aload " + varIndex + "\n";
+            } else {
+                throw new RuntimeException("Unsupported type in loadElement: " + type);
+            }
+        }
+        throw new RuntimeException("Unsupported element type: " + elem.getClass());
+    }
+
+
+    private String getDescriptor(Type type) {
+        if (type instanceof BuiltinType builtinType) {
+            switch (builtinType.getKind()) {
+                case INT32:
+                    return "I";
+                case BOOLEAN:
+                    return "Z";
+                case VOID:
+                    return "V";
+                case STRING:
+                    return "Ljava/lang/String;";
+                default:
+                    throw new RuntimeException("Unsupported BuiltinType kind: " + builtinType.getKind());
+            }
+        } else if (type instanceof ClassType classType) {
+            return "L" + classType.getName() + ";";
+        } else if (type instanceof ArrayType arrayType) {
+            // Here we assume int arrays, but you can extend this if needed
+            return "[" + getDescriptor(arrayType.getElementType());
+        } else {
+            throw new RuntimeException("Unsupported type: " + type.getClass());
+        }
+    }
+
+    private int getVarIndex(String varName) {
+        if (currentMethod == null) {
+            throw new RuntimeException("Current method is not set");
+        }
+
+        // Usa a varTable, que é Map<String, Operand>
+        var reg = currentMethod.getVarTable().get(varName);
+        if (reg != null) {
+            return reg.getVirtualReg();
+        }
+
+        throw new RuntimeException("Variable not found: " + varName);
     }
 
 
@@ -210,6 +274,31 @@ public class JasminGenerator {
         return code.toString();
     }
 
+    private String generateGetField(GetFieldInstruction getField) {
+        var code = new StringBuilder();
+
+        // Operand 0: the object reference
+        var objectRef = (Operand) getField.getOperands().get(0);
+        code.append(apply(objectRef));
+
+        // Operand 1: the field
+        var fieldOperand = (Operand) getField.getOperands().get(1);
+        String fieldName = fieldOperand.getName();
+        String descriptor = types.getTypeDescriptor(fieldOperand.getType());
+
+        // Get the class name from the class unit
+        String className = ollirResult.getOllirClass().getClassName();
+
+        // Emit getfield instruction
+        code.append("getfield ")
+                .append(className).append("/")
+                .append(fieldName).append(" ")
+                .append(descriptor).append(NL);
+
+        return code.toString();
+    }
+
+
     private String generateSingleOp(SingleOpInstruction singleOp) {
         return apply(singleOp.getSingleOperand());
     }
@@ -317,14 +406,52 @@ public class JasminGenerator {
 
     private String generatePutField(PutFieldInstruction putField) {
         var code = new StringBuilder();
-        code.append(apply(putField.getValue()));
-        code.append("putfield ").append(putField.getField()).append(NL);
+
+        // Operand 0: object reference (e.g., "this")
+        var objectRef = (Operand) putField.getOperands().get(0);
+        code.append(apply(objectRef));
+
+        // Operand 1: value to store
+        var value = (Operand) putField.getOperands().get(1);
+        code.append(apply(value));
+
+        // Get field name and descriptor
+        String fieldName = value.getName();
+        String descriptor = types.getTypeDescriptor(value.getType());
+
+        // Get the class name from the class unit
+        String className = ollirResult.getOllirClass().getClassName();
+
+        // Generate the putfield instruction
+        code.append("putfield ")
+                .append(className).append("/")
+                .append(fieldName).append(" ")
+                .append(descriptor).append(NL);
+
         return code.toString();
     }
 
     private String generateNew(NewInstruction newInst) {
-        // Cast to Operand to access getName()
-        return "new " + ((Operand) newInst.getOperands().get(0)).getName() + NL;
+        Element elem = newInst.getOperands().get(0);
+        String className;
+        if (elem instanceof Operand op) {
+            className = op.getName();
+        } else if (elem instanceof LiteralElement lit) {
+            className = lit.getLiteral();
+        } else {
+            throw new RuntimeException("Unexpected element type");
+        }
+        return "new " + className + NL;
+    }
+
+    private String elementToString(Element elem) {
+        if (elem instanceof Operand) {
+            return ((Operand) elem).getName();
+        } else if (elem instanceof LiteralElement) {
+            return ((LiteralElement) elem).getLiteral();
+        } else {
+            throw new RuntimeException("Unsupported Element type: " + elem.getClass());
+        }
     }
 
     private String generateOpCond(OpCondInstruction opCond) {
@@ -343,11 +470,80 @@ public class JasminGenerator {
         return code.toString();
     }
 
+
     private String generateArrayLength(ArrayLengthInstruction arrayLength) {
         return "arraylength" + NL;
     }
 
     private String generateInvokeStatic(InvokeStaticInstruction invokeStatic) {
         return "invokestatic " + invokeStatic.getMethodName() + NL;
+    }
+
+    private String generateInvokeSpecial(Instruction instruction) {
+        InvokeSpecialInstruction invokeInstr = (InvokeSpecialInstruction) instruction;
+        StringBuilder jasmin = new StringBuilder();
+
+        // Load the object on which the method is invoked
+        Operand objOperand = (Operand) invokeInstr.getOperands().get(0);
+        jasmin.append(loadElement(objOperand));
+
+        // Load the arguments (if any)
+        List<Element> args = invokeInstr.getOperands().subList(1, invokeInstr.getOperands().size());
+        for (Element arg : args) {
+            jasmin.append(loadElement(arg));
+        }
+
+        // Get the class name of the object
+        Type objType = objOperand.getType();
+        String className;
+        if (objType instanceof ClassType) {
+            className = ((ClassType) objType).getName();
+        } else {
+            className = "UnknownClass";
+        }
+
+        // Extract method name from Element
+        Element methodNameElem = invokeInstr.getMethodName();
+        String methodName;
+        if (methodNameElem instanceof Operand operand) {
+            methodName = operand.getName();
+        } else if (methodNameElem instanceof LiteralElement literal) {
+            methodName = literal.getLiteral();
+        } else {
+            throw new RuntimeException("Unsupported Element type for method name: " + methodNameElem.getClass());
+        }
+
+        // Build the method descriptor
+        StringBuilder desc = new StringBuilder("(");
+        for (Element arg : args) {
+            Type argType;
+            if (arg instanceof Operand operand) {
+                argType = operand.getType();
+            } else if (arg instanceof LiteralElement literal) {
+                argType = literal.getType();
+            } else {
+                throw new RuntimeException("Unsupported Element type for argument: " + arg.getClass());
+            }
+            desc.append(getDescriptor(argType));
+        }
+        desc.append(")");
+
+        // Use the return type of the instruction, or void if null
+        Type returnType = invokeInstr.getReturnType();
+        if (returnType == null) {
+            desc.append("V");
+        } else {
+            desc.append(getDescriptor(returnType));
+        }
+
+        // Compose invokespecial instruction properly (no spaces)
+        jasmin.append("invokespecial ")
+                .append(className)
+                .append("/")
+                .append(methodName)
+                .append(desc)
+                .append("\n");
+
+        return jasmin.toString();
     }
 }
