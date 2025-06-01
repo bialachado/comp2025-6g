@@ -12,6 +12,11 @@ import pt.up.fe.comp2025.ast.TypeUtils;
 
 import java.util.List;
 
+/**
+ * Verifies method calls in the code.
+ * Ensures that methods are declared, imported, and called correctly.
+ * Checks argument types and counts for both static and instance method calls.
+ */
 public class MethodsVerifier extends AnalysisVisitor {
 
     private String currentMethod;

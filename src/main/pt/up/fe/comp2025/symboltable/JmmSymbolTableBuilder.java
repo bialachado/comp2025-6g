@@ -12,6 +12,12 @@ import java.util.*;
 
 import static pt.up.fe.comp2025.ast.Kind.*;
 
+/**
+ * Constrói a Tabela de Símbolos a partir da AST.
+ * Esta classe é responsável por analisar a AST e extrair informações
+ * sobre classes, métodos, campos, parâmetros e variáveis locais,
+ * além de verificar duplicações e gerar relatórios de erro.
+ */
 public class JmmSymbolTableBuilder {
 
     private List<Report> reports;
@@ -50,16 +56,12 @@ public class JmmSymbolTableBuilder {
             }
         }
 
-        // Verifica se a classe foi encontrada na AST
         SpecsCheck.checkArgument(classDecl != null, () -> "Esperava-se uma declaração de classe, mas não foi encontrada!");
 
-        // Obtém o nome da classe
         String className = classDecl.get("name");
 
-        // Obtém a superclasse, se presente
         String superClass = classDecl.hasAttribute("extendsName") ? classDecl.get("extendsName") : "";
 
-        // Preenche a tabela com informações da classe
         List<Symbol> fields = buildFields(classDecl);
         List<String> methods = buildMethods(classDecl);
         Map<String, Type> returnTypes = buildReturnTypes(classDecl);

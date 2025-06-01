@@ -8,6 +8,11 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
+/**
+ * Checks for incompatible assignments in the code.
+ * It verifies that the left-hand side and right-hand side of an assignment
+ * are compatible according to the type system.
+ */
 public class IncompatibleAssignment extends AnalysisVisitor {
 
     private String currentMethod;

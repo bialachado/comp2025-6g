@@ -14,7 +14,9 @@ import java.util.stream.Collectors;
 import static pt.up.fe.comp2025.ast.Kind.*;
 
 /**
- * Generates OLLIR code from JmmNodes that are expressions.
+ * Visitor for generating OLLIR expressions from JMM nodes.
+ * This visitor traverses the AST and generates OLLIR code for various expressions,
+ * including variable references, binary expressions, literals, method calls, etc.
  */
 public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExprResult> {
 
@@ -25,7 +27,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private final SymbolTable table;
 
     private final TypeUtils types;
-    private final OptUtils ollirTypes;
+    private final OptimizationUtils ollirTypes;
 
     private final Map<String, OllirExprResult> fieldTemps = new HashMap<>();
 
@@ -42,7 +44,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     public OllirExprGeneratorVisitor(SymbolTable table) {
         this.table = table;
         this.types = new TypeUtils(table);
-        this.ollirTypes = new OptUtils(types);
+        this.ollirTypes = new OptimizationUtils(types);
     }
 
 
@@ -69,10 +71,10 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private OllirExprResult visitParens(JmmNode node, Void unused) {
         return visit(node.getChild(0));
     }
-    
+
     private OllirExprResult visitInteger(JmmNode node, Void unused) {
         var intType = TypeUtils.newIntType();
-        String ollirIntType = ollirTypes.toOllirType(intType);
+        String ollirIntType = ollirTypes.convertToOllirType(intType);
         String code = node.get("value") + ollirIntType;
         return new OllirExprResult(code);
     }
@@ -84,10 +86,10 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
         if (op.equals("&&") || op.equals("||")) {
             StringBuilder comp = new StringBuilder();
-            String resTemp = ollirTypes.nextTemp() + ".bool";
-            String afterLabel = ollirTypes.nextLabel("After");
-            String trueLabel = ollirTypes.nextLabel("True");
-            String falseLabel = ollirTypes.nextLabel("False");
+            String resTemp = ollirTypes.generateNextTemp() + ".bool";
+            String afterLabel = ollirTypes.generateNextLabel("After");
+            String trueLabel = ollirTypes.generateNextLabel("True");
+            String falseLabel = ollirTypes.generateNextLabel("False");
 
             comp.append(lhs.getComputation());
 
@@ -136,14 +138,14 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         computation.append(rhs.getComputation());
 
         Type resType = types.getExprType(node);
-        String resOllirType = ollirTypes.toOllirType(resType);
-        String code = ollirTypes.nextTemp() + resOllirType;
+        String resOllirType = ollirTypes.convertToOllirType(resType);
+        String code = ollirTypes.generateNextTemp() + resOllirType;
 
         computation.append(code).append(SPACE)
                 .append(ASSIGN).append(resOllirType).append(SPACE)
                 .append(lhs.getCode()).append(SPACE);
 
-        computation.append(node.get("op")).append(ollirTypes.toOllirType(resType)).append(SPACE)
+        computation.append(node.get("op")).append(ollirTypes.convertToOllirType(resType)).append(SPACE)
                 .append(rhs.getCode()).append(END_STMT);
 
         return new OllirExprResult(code, computation);
@@ -153,7 +155,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     public OllirExprResult visitVarRefExpr(JmmNode node, Void unused) {
         String id = node.get("name");
         Type type = types.getExprType(node);
-        String ollirType = ollirTypes.toOllirType(type);
+        String ollirType = ollirTypes.convertToOllirType(type);
 
         boolean isField = table.getFields().stream()
                 .anyMatch(f -> f.getName().equals(id))
@@ -164,7 +166,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
             if (fieldTemps.containsKey(id)) {
                 return fieldTemps.get(id);
             }
-            String temp = ollirTypes.nextTemp() + ollirType;
+            String temp = ollirTypes.generateNextTemp() + ollirType;
             StringBuilder comp = new StringBuilder();
             comp.append(temp)
                     .append(" :=.")
@@ -193,7 +195,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
     private OllirExprResult visitNegation(JmmNode node, Void unused) {
         var expr = visit(node.getChild(0));
-        String temp = ollirTypes.nextTemp() + ".bool";
+        String temp = ollirTypes.generateNextTemp() + ".bool";
         StringBuilder comp = new StringBuilder();
         comp.append(expr.getComputation());
         comp.append(temp).append(" :=.bool !.bool ").append(expr.getCode()).append(END_STMT);
@@ -205,7 +207,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         var arrayExpr = visit(node.getChild(0));
         var indexExpr = visit(node.getChild(1));
 
-        String temp = ollirTypes.nextTemp() + ".i32";
+        String temp = ollirTypes.generateNextTemp() + ".i32";
         StringBuilder comp = new StringBuilder();
         comp.append(arrayExpr.getComputation());
         comp.append(indexExpr.getComputation());
@@ -218,7 +220,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
     private OllirExprResult visitArrayLiteral(JmmNode node, Void unused) {
         int size = node.getChildren().size();
-        String arrayTemp = ollirTypes.nextTemp() + ".array.i32";
+        String arrayTemp = ollirTypes.generateNextTemp() + ".array.i32";
         StringBuilder comp = new StringBuilder();
 
         // allocate array
@@ -240,9 +242,9 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         var caller = visit(node.getChild(0));
         var args = node.getChildren().stream().skip(1).map(this::visit).toList();
         var returnType = types.getExprType(node);
-        String retOllirType = ollirTypes.toOllirType(returnType);
+        String retOllirType = ollirTypes.convertToOllirType(returnType);
 
-        String temp = ollirTypes.nextTemp() + retOllirType;
+        String temp = ollirTypes.generateNextTemp() + retOllirType;
         StringBuilder comp = new StringBuilder();
         comp.append(caller.getComputation());
         args.forEach(a -> comp.append(a.getComputation()));
@@ -272,9 +274,9 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
         args.forEach(a -> comp.append(a.getComputation()));
 
         var returnType = types.getExprType(node);
-        String retOllirType = ollirTypes.toOllirType(returnType);   // ex.: ".i32"
+        String retOllirType = ollirTypes.convertToOllirType(returnType);   // ex.: ".i32"
         String retType = retOllirType.substring(1);           // ex.: "i32"
-        String temp = ollirTypes.nextTemp() + retOllirType; // e.g. "tmp2.i32"
+        String temp = ollirTypes.generateNextTemp() + retOllirType; // e.g. "tmp2.i32"
 
         boolean isInstance = table.getLocalVariables(currentMethod).stream()
                 .anyMatch(v -> v.getName().equals(callerName))
@@ -330,7 +332,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
 
     private OllirExprResult visitNewObject(JmmNode node, Void unused) {
         String className = node.get("name");
-        String temp = ollirTypes.nextTemp() + "." + className;
+        String temp = ollirTypes.generateNextTemp() + "." + className;
         StringBuilder comp = new StringBuilder();
         comp.append(temp)
                 .append(" :=.")
@@ -350,7 +352,7 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     private OllirExprResult visitFuncExpr(JmmNode node, Void unused) {
         if (node.get("name").equals("length")) {
             var arr = visit(node.getChild(0));
-            String temp = ollirTypes.nextTemp() + ".i32";
+            String temp = ollirTypes.generateNextTemp() + ".i32";
             StringBuilder comp = new StringBuilder();
             comp.append(arr.getComputation());
             comp.append(temp).append(" :=.i32 arraylength(")
@@ -370,8 +372,8 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
                 .collect(Collectors.toList());
 
         var returnType = types.getExprType(node);
-        String retOllirType = ollirTypes.toOllirType(returnType);
-        String temp = ollirTypes.nextTemp() + retOllirType;
+        String retOllirType = ollirTypes.convertToOllirType(returnType);
+        String temp = ollirTypes.generateNextTemp() + retOllirType;
 
         StringBuilder comp = new StringBuilder();
         comp.append(caller.getComputation());
@@ -409,13 +411,6 @@ public class OllirExprGeneratorVisitor extends PreorderJmmVisitor<Void, OllirExp
     }
 
 
-    /**
-     * Default visitor. Visits every child node and return an empty result.
-     *
-     * @param node
-     * @param unused
-     * @return
-     */
     private OllirExprResult defaultVisit(JmmNode node, Void unused) {
 
         for (var child : node.getChildren()) {

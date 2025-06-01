@@ -8,6 +8,10 @@ import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
+/**
+ * Verifies that the main method does not call instance methods or access instance fields.
+ * This is to ensure that the main method remains static and does not interact with instance-level data.
+ */
 public class MainVerifier extends AnalysisVisitor {
 
     private String currentMethod;

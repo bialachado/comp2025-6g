@@ -6,7 +6,9 @@ import pt.up.fe.comp.jmm.ast.JmmNode;
 import pt.up.fe.comp2025.symboltable.JmmSymbolTable;
 
 /**
- * Classe utilitária para lidar com tipos na AST.
+ * Utility class for handling types in the AST.
+ * Provides methods to create basic types, convert AST nodes to types,
+ * and determine the type of expressions.
  */
 public class TypeUtils {
 
@@ -23,8 +25,6 @@ public class TypeUtils {
         this.currentMethod = methodName;
     }
 
-
-    // Métodos para criar tipos básicos
     public static Type newIntType() {
         return new Type("int", false);
     }
@@ -45,9 +45,6 @@ public class TypeUtils {
         return new Type(name, false);
     }
 
-    /**
-     * Converte um nó TYPE da AST num objeto Type.
-     */
     public static Type convertType(JmmNode typeNode) {
         if (!Kind.TYPE.check(typeNode)) {
             throw new IllegalArgumentException("Nó TYPE esperado, mas recebeu: " + typeNode.getKind());
@@ -63,9 +60,6 @@ public class TypeUtils {
         return new Type(name, isArray);
     }
 
-    /**
-     * Determina o tipo de uma expressão na AST.
-     */
     public Type getExprType(JmmNode expr) {
         String kind = expr.getKind();
 
@@ -99,9 +93,6 @@ public class TypeUtils {
         }
     }
 
-    /**
-     * Obtém o tipo de uma variável através da tabela de símbolos.
-     */
     public Type getVariableType(String varName) {
         if (currentMethod != null) {
             for (var localVar : table.getLocalVariables(currentMethod)) {
@@ -137,25 +128,16 @@ public class TypeUtils {
         return null;
     }
 
-    /**
-     * Obtém o tipo de um parâmetro.
-     */
     private Type getParameterType(JmmNode param) {
         var type = param.getChildren().get(0);
         return new Type(type.get("name"), Boolean.parseBoolean(type.get("isArray")));
     }
 
-    /**
-     * Obtém .
-     */
     private static Type getNewExprType(JmmNode newExpr) {
         var className = newExpr.get("name");
         return new Type(className, false);
     }
 
-    /**
-     * Obtém o tipo de retorno de um método.
-     */
     private Type getMethodReturnType(String methodName) {
         Type returnType = table.getReturnType(methodName);
 
@@ -164,10 +146,6 @@ public class TypeUtils {
         return returnType;
     }
 
-
-    /**
-     * Determina o tipo resultante de uma operação binária.
-     */
     private Type getBinaryExprType(JmmNode expr) {
         String op = expr.get("op");
 

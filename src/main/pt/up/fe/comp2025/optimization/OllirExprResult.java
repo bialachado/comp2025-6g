@@ -1,5 +1,9 @@
 package pt.up.fe.comp2025.optimization;
 
+/**
+ * Represents the result of an OLLIR expression evaluation.
+ * Contains the generated code and the computation result.
+ */
 public class OllirExprResult {
 
     public static final OllirExprResult EMPTY = new OllirExprResult("", "");

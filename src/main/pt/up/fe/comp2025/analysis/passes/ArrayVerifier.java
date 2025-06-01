@@ -13,13 +13,12 @@ import pt.up.fe.comp2025.ast.TypeUtils;
 import java.util.List;
 import java.util.Objects;
 
-/*
- * Array cannot be used in arithmetic operations (e.g. array1 + array2 is an error)
- * Array access is done over an array
- * Array access index is an expression of type integer
+/**
+ * Verifies the usage of arrays in the code.
+ * Ensures that array accesses are valid, assignments are type-compatible,
+ * and array literals contain consistent types.
  */
 public class ArrayVerifier extends AnalysisVisitor {
-
 
     private String currentMethod;
     private TypeUtils typeUtils;

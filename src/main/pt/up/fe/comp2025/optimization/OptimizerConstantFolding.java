@@ -9,10 +9,15 @@ import pt.up.fe.comp2025.ast.Kind;
 import java.util.HashMap;
 import java.util.List;
 
+/**
+ * Optimizer for constant folding in the AST.
+ * This optimization evaluates constant expressions at compile time,
+ * replacing them with their computed values in the AST.
+ */
 public class OptimizerConstantFolding extends AJmmVisitor<HashMap<String, JmmNode>, String> {
 
     private SymbolTable symbolTable;
-    private boolean hasChanged; // Renomeado para compatibilidade com JmmOptimizationImpl
+    private boolean hasChanged;
     private boolean destructive;
 
     public OptimizerConstantFolding(SymbolTable table, boolean destructive) {

@@ -10,11 +10,13 @@ import java.util.HashMap;
 import java.util.List;
 
 /**
- * Propagação de constantes NÃO destrutiva, que permite controlar se altera ou não o AST.
+ * Optimizer for constant propagation in the AST.
+ * This optimization replaces variable references with their constant values
+ * when possible, and simplifies expressions accordingly.
  */
 public class OptimizerConstantPropagation extends AJmmVisitor<HashMap<String, JmmNode>, String> {
     private SymbolTable symbolTable;
-    private boolean destructive;  // Se true substitui no AST, se false só marca as constantes
+    private boolean destructive;
 
     public OptimizerConstantPropagation(SymbolTable table, boolean destructive) {
         this.symbolTable = table;

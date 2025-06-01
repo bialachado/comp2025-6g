@@ -8,6 +8,11 @@ import pt.up.fe.comp.jmm.ollir.OllirResult;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Utility class for generating Jasmin code from OLLIR representations.
+ * It provides methods to convert access modifiers, type descriptors,
+ * and calculate stack and local variable limits for methods.
+ */
 public class JasminUtils {
 
     private final OllirResult ollirResult;
@@ -35,7 +40,6 @@ public class JasminUtils {
             return "L" + classType.getName().replace('.', '/') + ";";
         }
 
-        // Handle primitive types
         if (type instanceof org.specs.comp.ollir.type.BuiltinType) {
             org.specs.comp.ollir.type.BuiltinType builtinType = (org.specs.comp.ollir.type.BuiltinType) type;
             switch (builtinType.getKind()) {
@@ -46,14 +50,13 @@ public class JasminUtils {
                 case VOID:
                     return "V";
                 default:
-                    return "Ljava/lang/Object;"; // Default for unknown types
+                    return "Ljava/lang/Object;";
             }
         }
 
-        return "Ljava/lang/Object;"; // Default fallback
+        return "Ljava/lang/Object;";
     }
 
-    // Overload for String type names
     public String getTypeDescriptor(String ollirType) {
         switch (ollirType) {
             case "i32":
@@ -74,12 +77,10 @@ public class JasminUtils {
         int maxReg = 0;
         Map<String, Descriptor> varTable = method.getVarTable();
 
-        // Consider all variables
         for (Descriptor descriptor : varTable.values()) {
             maxReg = Math.max(maxReg, descriptor.getVirtualReg());
         }
 
-        // Add 1 since regs are 0-based
         return maxReg + 1;
     }
 
@@ -94,21 +95,20 @@ public class JasminUtils {
             currentStack += effect;
             maxStack = Math.max(maxStack, currentStack);
 
-            // Reset if instruction is a store or return (stack drops)
             if (instruction instanceof AssignInstruction ||
                     instruction instanceof ReturnInstruction) {
                 currentStack = 0;
             }
         }
 
-        return Math.max(maxStack, 1); // Ensure at least 1
+        return Math.max(maxStack, 1);
     }
 
     private int getInstructionStackEffect(Instruction instruction) {
         if (instruction instanceof BinaryOpInstruction) {
-            return 2; // loads 2, result replaces them with 1 value
+            return 2;
         } else if (instruction instanceof SingleOpInstruction) {
-            return 1; // pushes a single operand
+            return 1;
         } else if (instruction instanceof AssignInstruction) {
             AssignInstruction assign = (AssignInstruction) instruction;
             return getInstructionStackEffect(assign.getRhs());

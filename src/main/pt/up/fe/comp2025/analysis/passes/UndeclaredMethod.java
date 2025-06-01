@@ -11,7 +11,8 @@ import pt.up.fe.comp2025.ast.TypeUtils;
 
 
 /**
- * Checks calls to undeclared methods
+ * Checks if a static method call is made to a method that is not declared in the current class or inherited from an imported class.
+ * If the method does not exist, it reports an error.
  */
 public class UndeclaredMethod extends AnalysisVisitor {
     private TypeUtils typeUtils;
