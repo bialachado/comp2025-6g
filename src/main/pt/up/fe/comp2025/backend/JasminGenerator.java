@@ -430,16 +430,8 @@ public class JasminGenerator {
 
     private String generateSingleOpCond(SingleOpCondInstruction singleOpCond) {
         var code = new StringBuilder();
-        // Generate code to push the operand onto the stack
-        code.append(apply(singleOpCond.getCondition())); // The condition is usually a comparison (e.g., a < 0)
-
-        // Generate conditional jump, e.g. ifeq Label1
-        // The result of the comparison (0 or 1) is on the stack.
-        // ifeq jumps if the value is 0 (false)
-        // ifne jumps if the value is 1 (true)
-        // Assuming singleOpCond expects the result of a comparison on stack
-        // and jumps if the condition is true (non-zero).
-        code.append("ifeq ").append(singleOpCond.getLabel()).append(NL); // Jump if condition is false
+        code.append(apply(singleOpCond.getCondition()));
+        code.append("ifne ").append(singleOpCond.getLabel()).append(NL);
         return code.toString();
     }
 
@@ -449,14 +441,38 @@ public class JasminGenerator {
         if (type instanceof BuiltinType) {
             switch (((BuiltinType) type).getKind()) {
                 case INT32:
-                case BOOLEAN: // Booleans are typically represented as 0 or 1
-                    return "ldc " + literal.getLiteral() + NL;
+                case BOOLEAN: {
+                    int value = Integer.parseInt(literal.getLiteral());
+                    if (value >= -1 && value <= 5) {
+                        switch (value) {
+                            case -1:
+                                return "iconst_m1" + NL;
+                            case 0:
+                                return "iconst_0" + NL;
+                            case 1:
+                                return "iconst_1" + NL;
+                            case 2:
+                                return "iconst_2" + NL;
+                            case 3:
+                                return "iconst_3" + NL;
+                            case 4:
+                                return "iconst_4" + NL;
+                            case 5:
+                                return "iconst_5" + NL;
+                        }
+                    }
+                    if (value >= -128 && value <= 127) {
+                        return "bipush " + value + NL;
+                    }
+                    return "ldc " + value + NL;
+                }
                 default:
                     throw new NotImplementedException(type);
             }
         }
         throw new NotImplementedException(type);
     }
+
 
     private String generateOperand(Operand operand) {
         var descriptor = currentMethod.getVarTable().get(operand.getName());
@@ -740,24 +756,29 @@ public class JasminGenerator {
     private String generateInvokeStatic(InvokeStaticInstruction invokeStatic) {
         var code = new StringBuilder();
 
-        // Load arguments onto the stack
         for (Element arg : invokeStatic.getArguments()) {
             code.append(apply(arg));
         }
 
-        // Get the class name from the caller's type (first operand, which is a ClassType for static calls)
+        Element callerElem = invokeStatic.getCaller();
         String className;
-        Type callerType = invokeStatic.getCaller().getType();
-        if (callerType instanceof ClassType) {
-            className = ((ClassType) callerType).getName().replace('.', '/');
+        if (callerElem instanceof Operand) {
+            className = ((Operand) callerElem).getName().replace('.', '/');
+        } else if (callerElem instanceof LiteralElement) {
+            className = ((LiteralElement) callerElem).getLiteral().replace('.', '/');
         } else {
-            throw new RuntimeException("Unsupported caller type for invokeStatic: " + callerType.getClass());
+            throw new RuntimeException(
+                    "Unsupported element type for invokeStatic caller: " + callerElem.getClass());
         }
-
-        // Get the method name (from the OLLIR instruction's methodName field, which is a LiteralElement)
         String methodName = ((LiteralElement) invokeStatic.getMethodName()).getLiteral();
 
-        // Build the method descriptor
+        if (className.equals("io") && methodName.equals("print")) {
+            code.append("getstatic java/lang/System/out Ljava/io/PrintStream;").append(NL);
+            code.append("swap").append(NL);
+            code.append("invokevirtual java/io/PrintStream/println(I)V").append(NL);
+            return code.toString();
+        }
+
         StringBuilder descriptor = new StringBuilder("(");
         for (Element arg : invokeStatic.getArguments()) {
             descriptor.append(getDescriptor(arg.getType()));
@@ -765,7 +786,6 @@ public class JasminGenerator {
         descriptor.append(")");
         descriptor.append(getDescriptor(invokeStatic.getReturnType()));
 
-        // Generate the invokestatic instruction
         code.append("invokestatic ")
                 .append(className)
                 .append("/")

@@ -1,8 +1,6 @@
 package pt.up.fe.comp2025.backend;
 
-import org.specs.comp.ollir.AccessModifier;
-import org.specs.comp.ollir.Descriptor;
-import org.specs.comp.ollir.Method;
+import org.specs.comp.ollir.*;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.type.Type;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
@@ -108,7 +106,7 @@ public class JasminUtils {
 
     private int getInstructionStackEffect(Instruction instruction) {
         if (instruction instanceof BinaryOpInstruction) {
-            return 1; // loads 2, result replaces them with 1 value
+            return 2; // loads 2, result replaces them with 1 value
         } else if (instruction instanceof SingleOpInstruction) {
             return 1; // pushes a single operand
         } else if (instruction instanceof AssignInstruction) {
@@ -121,7 +119,17 @@ public class JasminUtils {
             } else {
                 return 1;
             }
+        } else if (instruction instanceof InvokeStaticInstruction) {
+            InvokeStaticInstruction inv = (InvokeStaticInstruction) instruction;
+            if (inv.getCaller() instanceof Operand && inv.getMethodName() instanceof LiteralElement) {
+                Operand caller = (Operand) inv.getCaller();
+                LiteralElement lit = (LiteralElement) inv.getMethodName();
+                if (caller.getName().equals("io") && lit.getLiteral().equals("print")) {
+                    return 1;
+                }
+            }
         }
+
 
         return 0;
     }
