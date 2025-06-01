@@ -1,11 +1,12 @@
 package pt.up.fe.comp2025.backend;
 
-import org.specs.comp.ollir.*;
+import org.specs.comp.ollir.AccessModifier;
+import org.specs.comp.ollir.Descriptor;
+import org.specs.comp.ollir.Method;
 import org.specs.comp.ollir.inst.*;
 import org.specs.comp.ollir.type.Type;
 import pt.up.fe.comp.jmm.ollir.OllirResult;
 
-import java.util.List;
 import java.util.Map;
 
 public class JasminUtils {
@@ -84,53 +85,52 @@ public class JasminUtils {
     }
 
     public int getMaxStack(Method method) {
-        int maxStack = 0;
-        int currentStack = 0;
-
-        List<Instruction> instructions = method.getInstructions();
-
-        for (Instruction instruction : instructions) {
-            int effect = getInstructionStackEffect(instruction);
-            currentStack += effect;
-            maxStack = Math.max(maxStack, currentStack);
-
-            // Reset if instruction is a store or return (stack drops)
-            if (instruction instanceof AssignInstruction ||
-                    instruction instanceof ReturnInstruction) {
-                currentStack = 0;
-            }
+        int maxStack = 1;
+        for (Instruction instruction : method.getInstructions()) {
+            int req = getInstructionStackRequirement(instruction);
+            maxStack = Math.max(maxStack, req);
         }
-
-        return Math.max(maxStack, 1); // Ensure at least 1
+        return maxStack;
     }
 
-    private int getInstructionStackEffect(Instruction instruction) {
+    // Compute the peak stack needed when executing this instruction
+    private int getInstructionStackRequirement(Instruction instruction) {
         if (instruction instanceof BinaryOpInstruction) {
-            return 2; // loads 2, result replaces them with 1 value
+            // two operands loaded before op
+            return 2;
         } else if (instruction instanceof SingleOpInstruction) {
-            return 1; // pushes a single operand
+            return 1;
         } else if (instruction instanceof AssignInstruction) {
+            // requirement depends on RHS
             AssignInstruction assign = (AssignInstruction) instruction;
-            return getInstructionStackEffect(assign.getRhs());
+            return getInstructionStackRequirement(assign.getRhs());
         } else if (instruction instanceof ReturnInstruction) {
+            // if returning a value, one slot
             ReturnInstruction ret = (ReturnInstruction) instruction;
-            if (!ret.getOperand().isPresent() || ret.getOperand().get().getType().toString().equalsIgnoreCase("void")) {
-                return 0;
-            } else {
-                return 1;
-            }
-        } else if (instruction instanceof InvokeStaticInstruction) {
-            InvokeStaticInstruction inv = (InvokeStaticInstruction) instruction;
-            if (inv.getCaller() instanceof Operand && inv.getMethodName() instanceof LiteralElement) {
-                Operand caller = (Operand) inv.getCaller();
-                LiteralElement lit = (LiteralElement) inv.getMethodName();
-                if (caller.getName().equals("io") && lit.getLiteral().equals("print")) {
-                    return 1;
-                }
-            }
+            return ret.getOperand().isPresent() ? 1 : 0;
+        } else if (instruction instanceof InvokeStaticInstruction inv) {
+            // loads args
+            return inv.getArguments().size();
+        } else if (instruction instanceof InvokeVirtualInstruction inv) {
+            // loads 'this' + args
+            return inv.getArguments().size() + 1;
+        } else if (instruction instanceof InvokeSpecialInstruction inv) {
+            // loads 'this' + args
+            return inv.getArguments().size() + 1;
+        } else if (instruction instanceof ArrayLengthInstruction) {
+            // loads arrayref
+            return 1;
+        } else if (instruction instanceof GetFieldInstruction) {
+            // loads objectref
+            return 1;
+        } else if (instruction instanceof PutFieldInstruction) {
+            // loads objectref + value
+            return 2;
+        } else if (instruction instanceof NewInstruction) {
+            // loads argument for array size or none for object
+            return instruction instanceof NewInstruction && ((NewInstruction) instruction).getArguments() != null
+                    ? ((NewInstruction) instruction).getArguments().size() : 0;
         }
-
-
         return 0;
     }
 }
