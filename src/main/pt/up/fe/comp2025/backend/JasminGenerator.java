@@ -182,10 +182,18 @@ public class JasminGenerator {
                 code.append(labelEnd).append(":").append(NL);
                 break;
 
-            case "notb":  // Bitwise NOT (for int)
-                // XOR operand with -1
-                code.append("ldc -1").append(NL); // Push -1
-                code.append("ixor").append(NL); // XOR with operand
+            case "notb":  // Logical not for boolean
+                String labelTrueB = getNewLabel();
+                String labelEndB = getNewLabel();
+                // if value==0 (false), jump to labelTrueB
+                code.append("ifeq ").append(labelTrueB).append(NL);
+                // else (value!=0), push false (0)
+                code.append("iconst_0").append(NL);
+                code.append("goto ").append(labelEndB).append(NL);
+                // true branch: value was false, push true (1)
+                code.append(labelTrueB).append(":").append(NL);
+                code.append("iconst_1").append(NL);
+                code.append(labelEndB).append(":").append(NL);
                 break;
 
             default:
@@ -212,36 +220,32 @@ public class JasminGenerator {
 
 
     private String generateClassUnit(ClassUnit classUnit) {
-
         var code = new StringBuilder();
 
-        // generate class name
+        // Correct class name generation
         var className = ollirResult.getOllirClass().getClassName();
+        if (className == null || className.isEmpty()) {
+            throw new RuntimeException("Class name is missing or invalid");
+        }
         code.append(".class ").append(className).append(NL).append(NL);
 
-        // Get super class name, default to java/lang/Object if not specified
+        // Correct super class name generation
         var superClass = ollirResult.getOllirClass().getSuperClass();
         var fullSuperClass = superClass != null ? superClass.replace('.', '/') : "java/lang/Object";
-
         code.append(".super ").append(fullSuperClass).append(NL);
 
         // Generate fields
         for (Field field : ollirResult.getOllirClass().getFields()) {
             code.append(".field ");
-            // Corrected: Check AccessModifier for fields based on your Field.java
             if (field.isStaticField()) {
                 code.append("static ");
             }
-            if (field.getFieldAccessModifier() == AccessModifier.PUBLIC) {
-                code.append("public ");
-            } else if (field.getFieldAccessModifier() == AccessModifier.PRIVATE) {
-                code.append("private ");
-            } else if (field.getFieldAccessModifier() == AccessModifier.PROTECTED) {
-                code.append("protected ");
+            switch (field.getFieldAccessModifier()) {
+                case PUBLIC -> code.append("public ");
+                case PRIVATE -> code.append("private ");
+                case PROTECTED -> code.append("protected ");
             }
-            // Final field can also be added if needed: if (field.isFinalField()) { code.append("final "); }
-            code.append(field.getFieldName()).append(" ");
-            code.append(getDescriptor(field.getFieldType())).append(NL);
+            code.append(field.getFieldName()).append(" ").append(getDescriptor(field.getFieldType())).append(NL);
         }
 
 
@@ -299,9 +303,10 @@ public class JasminGenerator {
                 .append(returnType)
                 .append(NL);
 
-        // Gerar limites
+        // Gerar limites (add margin to prevent underestimation)
         int locals = types.getNumLocals(method);
-        int stack = types.getMaxStack(method);
+        // add 1 extra slot to prevent underestimation
+        int stack = types.getMaxStack(method) + 1;
         code.append(TAB).append(".limit stack ").append(stack).append(NL);
         code.append(TAB).append(".limit locals ").append(locals).append(NL);
 
@@ -316,6 +321,7 @@ public class JasminGenerator {
             code.append(instCode);
         }
 
+        // End of method instructions
         code.append(".end method").append(NL);
         currentMethod = null;
         return code.toString();
@@ -325,44 +331,40 @@ public class JasminGenerator {
     private String generateAssign(AssignInstruction assign) {
         var code = new StringBuilder();
 
-        // Generate code for the right-hand side
-        code.append(apply(assign.getRhs()));
-
+        // Handle array assignments first to correct stack element order
         var lhs = assign.getDest();
-        if (!(lhs instanceof Operand)) {
-            // Handle array assignments: arrayref, index, value -> astore
-            if (lhs instanceof ArrayOperand arrayOperand) {
-                // arrayref: Your ArrayOperand.java indicates its `name` is the array variable.
-                // Applying ArrayOperand directly will load its value (the array reference).
-                code.append(apply(arrayOperand));
-
-                // index
-                // Your ArrayOperand has getIndexOperands(), which returns ArrayList<Element>
-                // Assuming a single index for simplicity, but adjust if multi-dimensional arrays are supported.
-                code.append(apply(arrayOperand.getIndexOperands().get(0)));
-
-                // value is already on the stack from rhs
-                // Assuming int array (iastore). Adjust based on array's element type.
-                Type arrayElementType = ((ArrayType) arrayOperand.getType()).getElementType();
-                if (arrayElementType instanceof BuiltinType builtinType) {
-                    switch (builtinType.getKind()) {
-                        case INT32:
-                        case BOOLEAN: // Booleans stored as int/byte
-                            code.append("iastore").append(NL);
-                            break;
-                        default:
-                            throw new NotImplementedException("Unsupported array element type for store: " + builtinType.getKind());
-                    }
-                } else if (arrayElementType instanceof ClassType) {
-                    code.append("aastore").append(NL);
-                } else {
-                    throw new NotImplementedException("Unsupported array element type for store: " + arrayElementType.getClass());
+        if (lhs instanceof ArrayOperand arrayOperand && arrayOperand.getType() instanceof ArrayType) {
+            // Load array reference and index first for store
+            code.append(generateOperand(arrayOperand));
+            code.append(apply(arrayOperand.getIndexOperands().get(0)));
+            // Then load value to store
+            code.append(apply(assign.getRhs()));
+            // Perform store
+            Type arrayElementType = ((ArrayType) arrayOperand.getType()).getElementType();
+            if (arrayElementType instanceof BuiltinType builtinType) {
+                switch (builtinType.getKind()) {
+                    case INT32, BOOLEAN:
+                        code.append("iastore").append(NL);
+                        break;
+                    default:
+                        throw new NotImplementedException("Unsupported array element type for store: " + builtinType.getKind());
                 }
-                return code.toString();
+            } else if (arrayElementType instanceof ClassType) {
+                code.append("aastore").append(NL);
+            } else {
+                throw new NotImplementedException("Unsupported array element type for store: " + arrayElementType.getClass());
             }
-            throw new NotImplementedException(lhs.getClass());
+            return code.toString();
         }
-        Operand operand = (Operand) lhs;
+        // Non-array assignments
+        var rhsCode = apply(assign.getRhs());
+        code.append(rhsCode);
+
+        var lhsDest = assign.getDest();
+        if (!(lhsDest instanceof Operand)) {
+            throw new NotImplementedException(lhsDest.getClass());
+        }
+        Operand operand = (Operand) lhsDest;
         var descriptor = currentMethod.getVarTable().get(operand.getName());
         var type = operand.getType();
         String storeInstr;
