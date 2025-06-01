@@ -8,8 +8,8 @@ import pt.up.fe.comp2025.ast.Kind;
 import java.util.Collections;
 
 /**
- * Ensures all conditions in if and while statements are valid boolean expressions.
- * This is crucial for correct OLLIR code generation.
+ * This class enforces that the conditions in while and if statements are boolean expressions.
+ * If a condition is not a boolean expression, it replaces it with a default boolean literal "true".
  */
 public class BooleanConditionEnforcer extends AJmmVisitor<Void, Boolean> {
 
@@ -31,13 +31,10 @@ public class BooleanConditionEnforcer extends AJmmVisitor<Void, Boolean> {
     private Boolean processWhileStatement(JmmNode node, Void context) {
         boolean changed = false;
 
-        // Process condition
         JmmNode condition = node.getChild(0);
 
-        // Ensure condition is a valid boolean expression
         if (!(condition.isInstance(Kind.BOOLEAN_LITERAL) ||
                 (condition.isInstance(Kind.BINARY_EXPR) && isBooleanOperator(condition.get("op"))))) {
-            // Convert to boolean literal true if not already a boolean expression
             JmmNode boolNode = new JmmNodeImpl(Collections.singletonList(Kind.BOOLEAN_LITERAL.name()));
             boolNode.put("value", "true");
             boolNode.put("type", "boolean");
@@ -45,7 +42,6 @@ public class BooleanConditionEnforcer extends AJmmVisitor<Void, Boolean> {
             changed = true;
         }
 
-        // Process the loop body
         changed = visit(node.getChild(1), null) || changed;
 
         return changed;
@@ -54,13 +50,10 @@ public class BooleanConditionEnforcer extends AJmmVisitor<Void, Boolean> {
     private Boolean processIfStatement(JmmNode node, Void context) {
         boolean changed = false;
 
-        // Process condition
         JmmNode condition = node.getChild(0);
 
-        // Ensure condition is a valid boolean expression
         if (!(condition.isInstance(Kind.BOOLEAN_LITERAL) ||
                 (condition.isInstance(Kind.BINARY_EXPR) && isBooleanOperator(condition.get("op"))))) {
-            // Convert to boolean literal true if not already a boolean expression
             JmmNode boolNode = new JmmNodeImpl(Collections.singletonList(Kind.BOOLEAN_LITERAL.name()));
             boolNode.put("value", "true");
             boolNode.put("type", "boolean");
@@ -68,7 +61,6 @@ public class BooleanConditionEnforcer extends AJmmVisitor<Void, Boolean> {
             changed = true;
         }
 
-        // Process if and else blocks
         changed = visit(node.getChild(1), null) || changed;
         changed = visit(node.getChild(2), null) || changed;
 

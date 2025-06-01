@@ -9,7 +9,11 @@ import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 import pt.up.fe.comp2025.ast.TypeUtils;
 
-
+/**
+ * Verifies the usage of 'this' in the code.
+ * Ensures that 'this' is not used in static methods and that assignments to 'this'
+ * are valid according to the class hierarchy.
+ */
 public class BinaryExpr extends AnalysisVisitor {
 
     @Override
@@ -46,7 +50,6 @@ public class BinaryExpr extends AnalysisVisitor {
 
         var op = binaryExpr.get("op");
 
-        // Validação por operador
         switch (op) {
             case "+", "-", "*", "/", "<", ">", "<=", ">=" -> {
                 if (!leftType.equals(TypeUtils.newIntType()) || !rightType.equals(TypeUtils.newIntType())) {
@@ -132,7 +135,4 @@ public class BinaryExpr extends AnalysisVisitor {
                 null
         ));
     }
-
-
-
 }

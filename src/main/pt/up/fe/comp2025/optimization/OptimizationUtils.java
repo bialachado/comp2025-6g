@@ -8,67 +8,53 @@ import pt.up.fe.specs.util.collections.AccumulatorMap;
 import static pt.up.fe.comp2025.ast.Kind.TYPE;
 
 /**
- * Utility methods related to the optimization middle-end.
+ * Utility class for optimization-related tasks.
+ * Provides methods for generating labels, temporary variables, and converting types.
  */
-public class OptUtils {
-
-
+public class OptimizationUtils {
     private final AccumulatorMap<String> temporaries;
-
     private final TypeUtils types;
+    private int labelCounter = 0;
 
-    private int labelCounter = 0; // campo novo
-
-    public String nextLabel(String base) {
-        return base + (labelCounter++);
-    }
-
-    public OptUtils(TypeUtils types) {
+    public OptimizationUtils(TypeUtils types) {
         this.types = types;
         this.temporaries = new AccumulatorMap<>();
     }
 
-
-    public String nextTemp() {
-
-        return nextTemp("tmp");
+    public String generateNextLabel(String base) {
+        return base + (labelCounter++);
     }
 
-    public String nextTemp(String prefix) {
+    public String generateNextTemp() {
+        return generateNextTemp("tmp");
+    }
 
+    public String generateNextTemp(String prefix) {
         // Subtract 1 because the base is 1
         var nextTempNum = temporaries.add(prefix) - 1;
-
         return prefix + nextTempNum;
     }
 
-
-    public String toOllirType(JmmNode typeNode) {
-
+    public String convertToOllirType(JmmNode typeNode) {
         TYPE.checkOrThrow(typeNode);
-
-        return toOllirType(types.convertType(typeNode));
+        return convertToOllirType(types.convertType(typeNode));
     }
 
-    public String toOllirType(Type type) {
+    public String convertToOllirType(Type type) {
         if (type.isArray()) {
-            return ".array" + toOllirType(type.getName());
+            return ".array" + convertToOllirType(type.getName());
         } else {
-            return toOllirType(type.getName());
+            return convertToOllirType(type.getName());
         }
     }
 
-    private String toOllirType(String typeName) {
-
+    private String convertToOllirType(String typeName) {
         String type = "." + switch (typeName) {
             case "int" -> "i32";
             case "boolean" -> "bool";
             case "void" -> "V";
             default -> typeName;
         };
-
         return type;
     }
-
-
 }

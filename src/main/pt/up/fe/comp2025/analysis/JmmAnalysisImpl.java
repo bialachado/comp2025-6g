@@ -15,17 +15,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Implementation of the semantic analysis stage.
+ * Implementation of the JmmAnalysis interface.
+ * This class is responsible for building the symbol table and performing semantic analysis on the AST.
  */
 public class JmmAnalysisImpl implements JmmAnalysis {
 
-
-    /**
-     * Analysis passes that will be applied to the AST.
-     *
-     * @param table
-     * @return
-     */
     private List<AnalysisVisitor> buildPasses(SymbolTable table) {
         return List.of(new BinaryExpr(), new Conditions(), new ArrayVerifier(), new UndeclaredVariable(), new UndeclaredMethod(), new ClassNotImported(), new ThisVerifier(), new VarargsVerifier(), new DuplicatedDeclarations(), new IncompatibleAssignment(), new MethodsVerifier(), new ReturnVerifier(), new MainVerifier());
     }
@@ -46,19 +40,13 @@ public class JmmAnalysisImpl implements JmmAnalysis {
     public JmmSemanticsResult semanticAnalysis(JmmSemanticsResult semanticsResult) {
 
         var table = semanticsResult.getSymbolTable();
-        /*
-        System.out.println("Métodos na classe: " + table.getMethods());
-        System.out.println("Superclasse: " + table.getSuper());
-        System.out.println("Classes importadas: " + table.getImports());
-        */
+
         var analysisVisitors = buildPasses(table);
 
         var rootNode = semanticsResult.getRootNode();
 
         var reports = new ArrayList<Report>();
 
-        // This is a simple implementation that assumes all passes are implemented as visitors, each one making a full visit of the AST.
-        // There are other implementations that reduce the number of full AST visits, this is not required for the work, but a nice challenge if you want to try.
         for (var analysisVisitor : analysisVisitors) {
             try {
                 var passReports = analysisVisitor.analyze(rootNode, table);
@@ -69,7 +57,6 @@ public class JmmAnalysisImpl implements JmmAnalysis {
 
                 reports.addAll(passReports);
 
-                // Return early in case of error report
                 if (hasSymbolTableErrors) {
                     System.out.println("Found errors: " + reports);
                     return new JmmSemanticsResult(semanticsResult, reports);

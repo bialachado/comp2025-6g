@@ -7,6 +7,11 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 
+/**
+ * Verifies the usage of varargs in method parameters, variable declarations, and method return types.
+ * Ensures that varargs are only used as the last parameter of a method,
+ * and that they cannot be used in variable declarations or as return types.
+ */
 public class VarargsVerifier extends AnalysisVisitor {
 
     @Override
@@ -22,7 +27,7 @@ public class VarargsVerifier extends AnalysisVisitor {
 
         if (!isVarArgs) return null;
 
-        String method = param.getParent().getParent().get("name"); // params -> method
+        String method = param.getParent().getParent().get("name");
         var paramList = table.getParameters(method);
 
         boolean isLast = paramList.get(paramList.size() - 1).getName().equals(param.get("paramName"));

@@ -12,6 +12,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+/**
+ * Checks for duplicated declarations in classes and methods.
+ * This includes fields, methods, parameters, and local variables.
+ */
 public class DuplicatedDeclarations extends AnalysisVisitor {
 
     private String currentMethod;

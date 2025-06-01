@@ -7,6 +7,11 @@ import pt.up.fe.comp.jmm.report.Stage;
 import pt.up.fe.comp2025.analysis.AnalysisVisitor;
 import pt.up.fe.comp2025.ast.Kind;
 
+/**
+ * Verifies the usage of varargs in method parameters, variable declarations, and method return types.
+ * Ensures that varargs are only used as the last parameter of a method,
+ * and that they cannot be used in variable declarations or as return types.
+ */
 public class ClassNotImported extends AnalysisVisitor {
 
     private String currentClass;
@@ -30,7 +35,6 @@ public class ClassNotImported extends AnalysisVisitor {
 
         if (table.getImports().stream().anyMatch(imp -> imp.endsWith(superClass))) return null;
 
-        // Class não importada
         var message = String.format("Class '%s' not imported.", superClass);
         addReport(Report.newError(
                 Stage.SEMANTIC,

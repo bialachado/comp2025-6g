@@ -1,207 +1,78 @@
 package pt.up.fe.comp2025.optimization;
 
-import pt.up.fe.comp.jmm.analysis.table.Symbol;
-import pt.up.fe.comp.jmm.analysis.table.SymbolTable;
-import pt.up.fe.comp.jmm.ast.JmmNode;
-
 import java.util.*;
 
+/**
+ * Represents an interference graph used for register allocation in compiler optimization.
+ * This graph contains nodes representing variables and edges representing interference between them.
+ */
 public class InterferenceGraph {
-    private List<VariableNode> variableNodeList;
-    private Stack<VariableNode> variableNodeStack;
-
-    private Map<String, VariableNode> variableNodesMap;
+    private List<InterferenceNode> nodeList;
+    private Stack<InterferenceNode> nodeStack;
+    private Map<String, InterferenceNode> nodeLookup;
 
     public InterferenceGraph() {
-        this.variableNodeList = new ArrayList<>();
-        this.variableNodeStack = new Stack<>();
-        this.variableNodesMap = new HashMap<>();
+        this.nodeList = new ArrayList<>();
+        this.nodeStack = new Stack<>();
+        this.nodeLookup = new HashMap<>();
     }
 
-    public List<VariableNode> getVariableNodeList() {
-        return this.variableNodeList;
+    public void addLocalVariable(InterferenceNode node) {
+        nodeList.add(node);
+        nodeLookup.put(node.getVarName(), node);
     }
 
-    public boolean addBidirectionalEdge(VariableNode origVar, VariableNode destVar) {
-        return origVar.addEdge(destVar) && destVar.addEdge(origVar);
+    public List<InterferenceNode> getVariableNodeList() {
+        return nodeList;
     }
 
-    public boolean removeBidirectionalEdge(VariableNode origVar, VariableNode destVar) {
-        return origVar.removeEdge(destVar) && destVar.removeEdge(origVar);
+    public List<InterferenceNode> getLocalVariableNodeList() {
+        return nodeList;
     }
 
-    public boolean removeNode(VariableNode varNode) {
-        // Remove incoming edges
-        for (VariableNode var : variableNodeList) {
-            if (!var.equals(varNode)) {
-                var.removeEdge(varNode);
+    public Stack<InterferenceNode> getStack() {
+        return nodeStack;
+    }
+
+    public boolean addBidirectionalEdge(InterferenceNode nodeA, InterferenceNode nodeB) {
+        return nodeA.connect(nodeB) && nodeB.connect(nodeA);
+    }
+
+    public void softRemoveNode(InterferenceNode targetNode) {
+        for (InterferenceNode node : nodeList) {
+            if (!node.equals(targetNode)) {
+                node.disconnect(targetNode);
             }
         }
-
-        // Remove node itself
-        return variableNodeList.remove(varNode);
+        targetNode.clearConnections();
     }
 
-    public void softRemoveNode(VariableNode varNode) {
-        // Remove incoming edges
-        for (VariableNode var : variableNodeList) {
-            if (!var.equals(varNode)) {
-                var.removeEdge(varNode);
+    public List<InterferenceNode> getNodes() {
+        return this.nodeList;
+    }
+
+    public boolean addMutualConnection(InterferenceNode fromNode, InterferenceNode toNode) {
+        return fromNode.connect(toNode) && toNode.connect(fromNode);
+    }
+
+    public void logicallyRemoveNode(InterferenceNode targetNode) {
+        for (InterferenceNode node : nodeList) {
+            if (!node.equals(targetNode)) {
+                node.disconnect(targetNode);
             }
         }
-
-        // Remove outgoing edges
-        varNode.clearEdges();
+        targetNode.clearConnections();
     }
 
-    public void addLocalVariable(VariableNode varNode) {
-        variableNodeList.add(varNode);
+    public void registerNode(InterferenceNode newNode) {
+        nodeList.add(newNode);
     }
 
-    public List<VariableNode> getLocalVariableNodeList() {
-        return variableNodeList;
+    public List<InterferenceNode> getRegisteredNodes() {
+        return nodeList;
     }
 
-    public Stack<VariableNode> getStack() {
-        return variableNodeStack;
+    public Stack<InterferenceNode> getProcessingStack() {
+        return nodeStack;
     }
-
-    public Integer getRegister(String varName) {
-        for (VariableNode node : variableNodeList) {
-            if (node.getVarName().equals(varName)) {
-                return node.getRegister();
-            }
-        }
-        return null;
-    }
-
-    public int getNumColors() {
-        Set<Integer> colors = new HashSet<>();
-        for (VariableNode node : variableNodeList) {
-            if (node.getColor() != null) {
-                colors.add(node.getColor());
-            }
-        }
-        return colors.size();
-    }
-
-    public void analyze(JmmNode root, SymbolTable symbolTable) {
-        variableNodesMap = new HashMap<>();
-
-        // Percorre os métodos do root
-        List<JmmNode> methodDecls = root.getChildren();
-
-        for (JmmNode method : methodDecls) {
-            if (!method.getKind().equals("MethodDecl")) continue;
-
-            List<Symbol> localVarsSymbols = symbolTable.getLocalVariables(method.get("name"));
-            List<String> localVars = new ArrayList<>();
-
-            for (Symbol sym : localVarsSymbols) {
-                localVars.add(sym.getName());
-            }
-
-            // Cria nós para todas as variáveis locais
-            for (String varName : localVars) {
-                VariableNode varNode = new VariableNode(varName);
-                addLocalVariable(varNode);
-                variableNodesMap.put(varName, varNode);
-            }
-
-            // Obtem lista dos statements do método
-            List<JmmNode> statements = method.getChildren();
-
-            // Construir live sets para análise reversa (live variables)
-            List<java.util.Set<String>> liveOut = new java.util.ArrayList<>();
-
-            // Inicializa liveOut para cada statement como vazio
-            for (int i = 0; i < statements.size(); i++) {
-                liveOut.add(new java.util.HashSet<>());
-            }
-
-            boolean changed;
-
-            // Análise de fluxo reversa para live variables
-            do {
-                changed = false;
-                for (int i = statements.size() - 1; i >= 0; i--) {
-                    JmmNode stmt = statements.get(i);
-                    java.util.Set<String> liveAfter = new java.util.HashSet<>();
-
-                    // liveOut do statement seguinte, se existir
-                    if (i < statements.size() - 1) {
-                        liveAfter.addAll(liveOut.get(i + 1));
-                    }
-
-                    // liveIn = (liveOut - def) ∪ use
-                    java.util.Set<String> def = getDefinedVariables(stmt);
-                    java.util.Set<String> use = getUsedVariables(stmt);
-
-                    java.util.Set<String> liveIn = new java.util.HashSet<>(liveAfter);
-                    liveIn.removeAll(def);
-                    liveIn.addAll(use);
-
-                    if (!liveOut.get(i).equals(liveIn)) {
-                        liveOut.set(i, liveIn);
-                        changed = true;
-                    }
-                }
-            } while (changed);
-
-            // Agora, para cada statement, cria arestas entre todas variáveis vivas juntas no liveOut
-            for (java.util.Set<String> liveSet : liveOut) {
-                // Para cada par de variáveis vivas, cria aresta no grafo
-                String[] vars = liveSet.toArray(new String[0]);
-                for (int i = 0; i < vars.length; i++) {
-                    for (int j = i + 1; j < vars.length; j++) {
-                        VariableNode v1 = variableNodesMap.get(vars[i]);
-                        VariableNode v2 = variableNodesMap.get(vars[j]);
-                        if (v1 != null && v2 != null) {
-                            addBidirectionalEdge(v1, v2);
-                        }
-                    }
-                }
-            }
-        }
-
-        System.out.println("Interference graph analyzed with " + variableNodeList.size() + " variables.");
-    }
-
-    /**
-     * Extrai as variáveis definidas num statement (ex: variáveis atribuídas).
-     * Para simplificação, aqui só trata atribuições simples.
-     */
-    private java.util.Set<String> getDefinedVariables(JmmNode statement) {
-        java.util.Set<String> defined = new java.util.HashSet<>();
-        if (statement.getKind().equals("Assignment")) {
-            JmmNode left = statement.getChild(0);
-            if (left.getKind().equals("VarRef")) {
-                defined.add(left.get("name"));
-            }
-        }
-        // Pode adicionar mais casos conforme a AST
-        return defined;
-    }
-
-    /**
-     * Extrai as variáveis usadas num statement.
-     */
-    private java.util.Set<String> getUsedVariables(JmmNode statement) {
-        java.util.Set<String> used = new java.util.HashSet<>();
-        collectUsedVariables(statement, used);
-        return used;
-    }
-
-    /**
-     * Recursivamente coleta variáveis usadas num nó e seus filhos.
-     */
-    private void collectUsedVariables(JmmNode node, java.util.Set<String> used) {
-        if (node.getKind().equals("VarRef")) {
-            used.add(node.get("name"));
-        }
-        for (JmmNode child : node.getChildren()) {
-            collectUsedVariables(child, used);
-        }
-    }
-
 }
